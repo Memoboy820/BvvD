@@ -2,3 +2,6 @@ discord.py
 requests
 python-dotenv
 audioop-lts
+discord.py>=2.4
+python-dotenv>=1.0
+httpx>=0.27
