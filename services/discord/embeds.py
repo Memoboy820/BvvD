@@ -41,6 +41,9 @@ def title_embed(title: str) -> discord.Embed:
 
 # ======================= news
 
+def news_description(event) -> str:
+    return bbcode_to_discord(event["announcement_body"]["body"])
+
 
 def build_news_embed(event, language):
     announcement = event["announcement_body"]
@@ -54,7 +57,6 @@ def build_news_embed(event, language):
         url=f"https://steamcommunity.com/games/{app_id}/announcements/detail/{news_id}",
         color=0xFFFFFF
     )
-    embed.add_field(name="Description:", value=bbcode_to_discord(announcement["body"])[:1000] + '...')
     embed.set_image(url=f"https://clan.akamai.steamstatic.com/images/{clan_id}/{image_id}")
     embed.set_footer(text='📍News provided by BvvD bot')
 
@@ -78,12 +80,11 @@ def build_youtube_embed(video):
         embed.add_field(name='📹 LIVE', value="\u200b", inline=False)
 
     embed.set_thumbnail(url=video["avatar_url"])
-    embed.add_field(
-        name='Description:',
-        value=video["description"][:120] if video["description"] else "\u200b",
-        inline=False
-    )
     embed.set_image(url=video["thumb_url"])
     embed.set_footer(text='📍New video provided by BvvD bot')
     embed.set_author(name=video["channel_title"])
     return embed
+
+
+def youtube_description(video) -> str:
+    return video.get("description") or ""

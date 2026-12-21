@@ -4,19 +4,26 @@ from discord import app_commands
 from discord.ext import commands
 from dotenv import load_dotenv
 from services.requests.client import start_client, close_client
+from services.discord.ui import DescriptionButton
 import asyncio
+
 
 load_dotenv()
 
+
 # ====== секретики
+
 
 TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 GUILD_ID = int(os.getenv("GUILD_ID"))
 
+
 intents = discord.Intents.default()
 intents.message_content = True
 
+
 # ====== конфиг бота
+
 
 class MyTree(app_commands.CommandTree):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
@@ -27,6 +34,7 @@ class MyTree(app_commands.CommandTree):
             )
             return False
 
+
         if not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message(
                 "Administrator only command",
@@ -35,7 +43,52 @@ class MyTree(app_commands.CommandTree):
             return False
         return True
 
-bot = commands.Bot(
+
+
+# ======= инит
+
+
+class BvvD(commands.Bot):
+    async def setup_hook(self):
+        """загрузка когов"""
+        await self.load_extension("cogs.YouTube")
+        await self.load_extension("cogs.News")
+        await self.load_extension("cogs.Checker")
+        await self.load_extension("cogs.Datamines")
+
+
+        """подгруз обьектов"""
+        self.add_dynamic_items(DescriptionButton)
+        await asyncio.to_thread(start_client)
+
+
+
+        """синк"""
+        guild = discord.Object(id=GUILD_ID)
+
+
+        global_synced = await self.tree.sync()
+        print("Global:", [cmd.name for cmd in global_synced])
+
+
+        self.tree.copy_global_to(guild=guild)
+        guild_synced = await self.tree.sync(guild=guild)
+        print("Guild:", [cmd.name for cmd in guild_synced])
+
+
+
+    # ====== выгруз
+
+
+
+    async def close(self):
+        """выгруз всего"""
+        await close_client()
+        await super().close()
+
+
+
+bot = BvvD(
     command_prefix="!",
     intents=intents,
     case_insensitive=True,
@@ -48,47 +101,15 @@ bot = commands.Bot(
 )
 
 
-# ======= инит
-
-async def setup_hook():
-    """загрузка когов"""
-    await bot.load_extension("cogs.YouTube")
-    await bot.load_extension("cogs.News")
-    await bot.load_extension("cogs.Checker")
-    await bot.load_extension("cogs.Datamines")
-
-    """подгруз обьектов"""
-    await asyncio.to_thread(start_client)
-
-
-    """синк"""
-    guild = discord.Object(id=GUILD_ID)
-
-    global_synced = await bot.tree.sync()
-    print("Global:", [cmd.name for cmd in global_synced])
-
-    bot.tree.copy_global_to(guild=guild)
-    guild_synced = await bot.tree.sync(guild=guild)
-    print("Guild:", [cmd.name for cmd in guild_synced])
-
-
-# ====== выгруз
-
-
-async def close():
-    """выгруз всего"""
-    await close_client()
-    await super().close()
-
-bot.setup_hook = setup_hook
-
 
 # ===== эвенты
+
 
 
 @bot.event
 async def on_guild_join(guild: discord.Guild):
     print(f'Зашел на новый сервер: {guild}')
+
 
 
 @bot.event
@@ -97,5 +118,7 @@ async def on_ready():
     print(f"{bot.user} | Кол-во серверов: {len(bot.guilds)}")
     for guild in bot.guilds:
         print(f" - {guild.name} ({guild.id}), участников: {guild.member_count}")
+
+
 
 bot.run(TOKEN)

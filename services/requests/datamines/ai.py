@@ -29,7 +29,7 @@ def get_ai_response(prompt: str, changed_files: str):
     return None
 
 
-async def analyze(self, last_sha, sha):
+async def analyze(last_sha, sha):
     compare_data = await get_compare_data(last_sha, sha)
     if compare_data is None:
         return None

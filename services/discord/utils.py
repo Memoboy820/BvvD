@@ -5,8 +5,10 @@ import asyncio
 
 from database.news import insert_sql, update_sql
 from services.discord.embeds import SAVE_ERROR_TEXT, build_news_embed, success_embed, build_youtube_embed
-from services.requests.news import get_initial_sent_ids, parse_sent_ids, select_event
+from services.requests.news import get_initial_sent_ids, parse_sent_ids, select_event, remember_video
 from database.youtube import insert_sql_yt, update_sql_yt
+from services.discord.ui import description_view
+
 
 
 
@@ -21,6 +23,9 @@ async def kd_error(self, interaction: discord.Interaction, error: app_commands.A
         )
 
 
+def role_mention(role_id: int, guild_id: int) -> str:
+    return "@everyone" if role_id == guild_id else f"<@&{role_id}>"
+
 # ========== датамины
 
 
@@ -31,7 +36,7 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
             continue
         try:
             if NO_CHANGES_TEXT not in ai_text_list:
-                await channel.send(content=f'<@&{role_id}>')
+                await channel.send(content=role_mention(role_id, guild_id))
             await channel.send(content=f'# {message}:')
             for text in ai_text_list:
                 await channel.send(content=f"{text[:1950]}")
@@ -61,7 +66,11 @@ async def broadcast_news(bot, rows, data_by_language):
                 continue
 
             embed = build_news_embed(selected_event, language)
-            await channel.send(content=f"<@&{role_id}>", embed=embed)
+            await channel.send(
+                content=role_mention(role_id, guild_id),
+                embed=embed,
+                view=description_view('news', selected_event["gid"], language)
+            )
 
             await asyncio.to_thread(
                 update_sql,
@@ -116,12 +125,18 @@ async def broadcast_youtube(bot, rows, data_by_language):
             if video["video_id"] == last_video_id:
                 continue
 
+            await asyncio.to_thread(remember_video, video)
+
             channel = bot.get_channel(channel_id)
             if channel is None:
                 continue
 
             embed = build_youtube_embed(video)
-            await channel.send(content=f"<@&{role_id}>", embed=embed)
+            await channel.send(
+                content=role_mention(role_id, guild_id),
+                embed=embed,
+                view=description_view('yt', video["video_id"], language)
+            )
 
             await asyncio.to_thread(
                 update_sql_yt,
@@ -191,7 +206,7 @@ async def handle_forbidden(bot, guild_id: int, channel_id: int):
             f":flag_us: I can't send messages in <#{channel_id}> on **{guild_name}**.\n"
             f"Missing permissions: {missing_text}.\n"
             f"-# This notice is sent once per bot restart until the issue is fixed.\n"
-            f"-# Use this link to re-add BvvD with all permissions needed: <{invite}> !previous link was incorrect! \n\n"
+            f"-# Use this link to re-add BvvD with all permissions needed: <{invite}>\n\n"
             f":flag_ru: Я не могу отправлять сообщения в <#{channel_id}> на сервере **{guild_name}**.\n"
             f"Не хватает прав: {missing_text}.\n"
             f"-# Это сообщение приходит один раз при каждом перезапуске бота, пока проблема не будет исправлена.\n"
