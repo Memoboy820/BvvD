@@ -1,7 +1,7 @@
 import sqlite3
 from contextlib import closing
-
 import discord
+import os
 
 
 DB_PATH = "/app/data/datamines.db"
@@ -13,7 +13,25 @@ def connect():
     return closing(sqlite3.connect(DB_PATH, timeout=10))
 
 
+def init_db():
+    os.makedirs("/app/data", exist_ok=True)
 
+
+    with connect() as conn, conn, closing(conn.cursor()) as cursor:
+        cursor.execute("PRAGMA journal_mode = WAL;")
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS datamines_settings (
+                guild_id INTEGER PRIMARY KEY,
+                channel_id INTEGER NOT NULL,
+                role_id INTEGER NOT NULL
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS datamines_state (
+                id INTEGER PRIMARY KEY,
+                last_sha TEXT
+            )
+        """)
 
 
 def get_rows_dtmns(guildid):
@@ -28,7 +46,7 @@ def get_rows_dtmns(guildid):
 
 
 
-def insert_sql(interaction: discord.Interaction, role_id: int):
+def insert_sql_dtmns(interaction: discord.Interaction, role_id: int):
     with connect() as conn, conn, closing(conn.cursor()) as cursor:
         cursor.execute("""
             INSERT INTO datamines_settings (guild_id, channel_id, role_id)
@@ -42,7 +60,7 @@ def insert_sql(interaction: discord.Interaction, role_id: int):
 
 
 
-def get_channel_ids(interaction: discord.Interaction):
+def get_channel_ids_dtmns(interaction: discord.Interaction):
     with connect() as conn, conn, closing(conn.cursor()) as cursor:
         cursor.execute("""
             SELECT channel_id FROM datamines_settings
@@ -54,7 +72,7 @@ def get_channel_ids(interaction: discord.Interaction):
 
 
 
-def delete_sql(interaction: discord.Interaction):
+def delete_sql_dtmns(interaction: discord.Interaction):
     with connect() as conn, conn, closing(conn.cursor()) as cursor:
         cursor.execute("""
             DELETE FROM datamines_settings
@@ -65,7 +83,7 @@ def delete_sql(interaction: discord.Interaction):
 
 
 
-def get_sql_data():
+def get_sql_data_dtmns():
     with connect() as conn, conn, closing(conn.cursor()) as cursor:
         cursor.execute("""
             SELECT guild_id, channel_id, role_id
@@ -77,7 +95,7 @@ def get_sql_data():
 
 
 
-def update_sha_sql(sha):
+def update_sha_sql_dtmns(sha):
     with connect() as conn, conn, closing(conn.cursor()) as cursor:
         cursor.execute("""
             INSERT INTO datamines_state (id, last_sha)
@@ -90,7 +108,7 @@ def update_sha_sql(sha):
 
 
 
-def get_sha_sql():
+def get_sha_sql_dtmns():
     with connect() as conn, conn, closing(conn.cursor()) as cursor:
         cursor.execute("""
             SELECT last_sha
