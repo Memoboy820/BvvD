@@ -241,3 +241,17 @@ For any update containing relevant changes, end only the last string with:
 
 Datamine information from client files. Not an official announcement.
                     """
+
+
+
+
+# =========== перехват ошибок
+
+REQUIRED_PERMS = {
+    'view_channel': 'View Channel',
+    'send_messages': 'Send Messages',
+    'embed_links': 'Embed Links',
+    'mention_everyone': 'Mention @everyone, @here, and All Roles',
+}
+
+_notified_channels = set()

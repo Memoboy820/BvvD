@@ -1,6 +1,6 @@
 from discord import app_commands
 import discord
-from config import NO_CHANGES_TEXT, DATAMINE_FOOTER
+from config import NO_CHANGES_TEXT, DATAMINE_FOOTER, REQUIRED_PERMS, _notified_channels
 import asyncio
 
 from database.news import insert_sql, update_sql
@@ -71,6 +71,9 @@ async def broadcast_news(bot, rows, data_by_language):
                 sent_ids=sent_ids
             )
 
+        except discord.Forbidden:
+            await handle_forbidden(bot, guild_id, channel_id)
+
         except Exception as e:
             print(f"[SEND] guild={guild_id} language={language} error={type(e).__name__}: {e}")
 
@@ -127,8 +130,12 @@ async def broadcast_youtube(bot, rows, data_by_language):
                 language=language
             )
 
+        except discord.Forbidden:
+            await handle_forbidden(bot, guild_id, channel_id)
+
         except Exception as e:
             print(f"[SEND] guild={guild_id} language={language} error={type(e).__name__}: {e}")
+
 
 
 
@@ -150,3 +157,39 @@ async def save_youtube(interaction: discord.Interaction, language: str, role: di
     except Exception as e:
         print(f'SetYTPings: {e}')
         await interaction.followup.send(SAVE_ERROR_TEXT, ephemeral=True)
+
+
+
+
+# ========================== перехват ошибок
+
+
+async def handle_forbidden(bot, guild_id: int, channel_id: int):
+    guild = bot.get_guild(guild_id)
+    channel = bot.get_channel(channel_id)
+
+    guild_name = guild.name if guild else str(guild_id)
+    channel_name = f"#{channel.name}" if channel else str(channel_id)
+
+    missing = []
+    if guild and channel:
+        perms = channel.permissions_for(guild.me)
+        missing = [name for attr, name in REQUIRED_PERMS.items() if not getattr(perms, attr)]
+
+    missing_text = ", ".join(missing) if missing else "не удалось определить"
+    print(f"[SEND] Нет прав: сервер «{guild_name}» ({guild_id}), канал {channel_name}. Не хватает: {missing_text}")
+
+    if channel_id in _notified_channels or guild is None:
+        return
+    _notified_channels.add(channel_id)
+
+    try:
+        owner = guild.owner or await bot.fetch_user(guild.owner_id)
+        await owner.send(
+            f":flag_us: I can't send messages in {channel_name} on **{guild_name}**. "
+            f"Missing permissions: {missing_text}.\n"
+            f":flag_ru: Я не могу отправлять сообщения в {channel_name} на сервере **{guild_name}**. "
+            f"Не хватает прав: {missing_text}."
+        )
+    except discord.HTTPException:
+        pass
