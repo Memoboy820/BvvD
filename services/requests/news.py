@@ -15,8 +15,8 @@ _desc_cache: dict = {}
 _DESC_TTL = 600
 _LANG_INDEX = {"Russian": 0, "English": 1}
 
-_STORE_PATH = Path("data/yt_descriptions.json")
-_STORE_LIMIT = 300
+_STORE_PATH = Path("data/descriptions.json")
+_STORE_LIMIT = 500
 _store: dict = {}
 _store_lock = threading.Lock()
 
@@ -179,7 +179,11 @@ def _event_text(event: dict):
     return event.get("event_notes") or None
 
 
-# =============== хранилище описаний YouTube
+# =============== единое хранилище описаний (YouTube + новости)
+
+
+def _store_key(kind: str, item_id, lang: str) -> str:
+    return f"yt:{item_id}" if kind != "news" else f"news:{item_id}:{lang}"
 
 
 def _load_store():
@@ -190,15 +194,14 @@ def _load_store():
         _store = {}
 
 
-def remember_video(video: dict) -> None:
-    vid = str(video.get("video_id") or "")
-    text = video.get("description") or ""
-    if not vid or not text:
+def remember(kind: str, item_id, lang: str, text: str) -> None:
+    if not item_id or not text:
         return
+    key = _store_key(kind, item_id, lang)
     with _store_lock:
-        if _store.get(vid) == text:
+        if _store.get(key) == text:
             return
-        _store[vid] = text
+        _store[key] = text
         if len(_store) > _STORE_LIMIT:
             for old in list(_store)[:len(_store) - _STORE_LIMIT]:
                 _store.pop(old, None)
@@ -206,6 +209,10 @@ def remember_video(video: dict) -> None:
         tmp = _STORE_PATH.with_suffix(".tmp")
         tmp.write_text(json.dumps(_store, ensure_ascii=False), encoding="utf-8")
         tmp.replace(_STORE_PATH)
+
+
+def remember_video(video: dict) -> None:
+    remember("yt", video.get("video_id"), "", video.get("description") or "")
 
 
 _load_store()
@@ -220,37 +227,39 @@ async def get_description(kind: str, item_id: str, lang: str) -> str | None:
     if cached and time.time() - cached[0] < _DESC_TTL:
         return cached[1]
 
-    text = None
+    text = _store.get(_store_key(kind, item_id, lang))
 
-    if kind == "news":
+    if not text and kind == "news":
         results = await get_data_news()          # [rus_response, eng_response]
         idx = _LANG_INDEX.get(lang, 1)
-        lang_data = results[idx] or {}
-        other_data = results[1 - idx] or {}
 
-        event = None
-        for source in (lang_data, other_data):
+        event = next(
+            (e for e in (results[idx] or {}).get("events", [])
+             if str(e.get("gid")) == str(item_id)),
+            None,
+        )
+        save = event is not None
+        if event is None:
             event = next(
-                (e for e in source.get("events", []) if str(e.get("gid")) == str(item_id)),
+                (e for e in (results[1 - idx] or {}).get("events", [])
+                 if str(e.get("gid")) == str(item_id)),
                 None,
             )
-            if event:
-                break
         if event is None:
             return None
 
         text = await asyncio.to_thread(_event_text, event)
+        if text and save:
+            await asyncio.to_thread(remember, "news", item_id, lang, text)
 
-    else:
-        text = _store.get(str(item_id))
-        if not text:
-            yt_data = await get_youtube_data()
-            for code in (lang, "Russian" if lang == "English" else "English"):
-                v = (yt_data or {}).get(code)
-                if isinstance(v, dict) and str(v.get("video_id")) == str(item_id):
-                    await asyncio.to_thread(remember_video, v)
-                    text = v.get("description")
-                    break
+    elif not text:
+        yt_data = await get_youtube_data()
+        for code in (lang, "Russian" if lang == "English" else "English"):
+            v = (yt_data or {}).get(code)
+            if isinstance(v, dict) and str(v.get("video_id")) == str(item_id):
+                await asyncio.to_thread(remember_video, v)
+                text = v.get("description")
+                break
 
     if not text:
         return None

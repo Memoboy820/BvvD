@@ -1,268 +1,136 @@
-import json
-import asyncio
+from services.requests.news import get_description
+import discord
 import re
-import html
+import asyncio
 import time
-import threading
-from pathlib import Path
-
-from services.requests.youtube import get_youtube_data
-from services.requests.client import get_client
-from config import NEWS_URL, NEWS_URLS
 
 
-_desc_cache: dict = {}
-_DESC_TTL = 600
-_LANG_INDEX = {"Russian": 0, "English": 1}
+_user_last: dict[int, float] = {}
 
-_STORE_PATH = Path("data/descriptions.json")
-_STORE_LIMIT = 500
-_store: dict = {}
-_store_lock = threading.Lock()
+USER_COOLDOWN = 15
 
 
-# =============== запросы
+def create_view(Buttons: list[discord.ui.Button], **kwargs):
+    class View(discord.ui.View):
+        def __init__(self):
+            super().__init__(timeout=None)
+
+            for key, value in kwargs.items():
+                setattr(self, key, value)
+
+            for Button in Buttons:
+                self.add_item(Button)
+    return View()
 
 
-async def request(lang_list: int):
-    try:
-        response = await get_client().get(
-            NEWS_URL,
-            params={"appid": 236390, "lang_list": lang_list, "count_before": 0, "count_after": 5},
-            timeout=10
-        )
-        response.raise_for_status()
-        return response.json()
-    except Exception as e:
-        print(f'[NWS] - {e}')
-        return None
+def create_modal(ModalTitle: str, items: list[discord.ui.TextInput], callback_func, custom_id: str | None = None, **kwargs):
+    class Modal(discord.ui.Modal):
+        def __init__(self):
+            super().__init__(title=ModalTitle, custom_id=custom_id)
+
+            for key, value in kwargs.items():
+                setattr(self, key, value)
+
+            for item in items:
+                self.add_item(item)
+
+        async def on_submit(self, interaction: discord.Interaction):
+            await callback_func(self, interaction)
+
+    return Modal()
 
 
-async def get_data_news():  # 8 - rus, 0 - eng
-    data = await asyncio.gather(
-        request(lang_list=8),
-        request(lang_list=0)
-    )
-    return data
+def create_button(label: str, callback_func, style: discord.ButtonStyle | None = discord.ButtonStyle.secondary, custom_id: str | None = None, **kwargs):
+    class Button(discord.ui.Button):
+        def __init__(self):
+            super().__init__(label=label, style=style, custom_id=custom_id)
+
+            for key, value in kwargs.items():
+                setattr(self, key, value)
+
+        async def callback(self, interaction: discord.Interaction):
+            await callback_func(self, interaction)
+
+    return Button()
 
 
-async def get_initial_sent_ids(language):
-    main_url = NEWS_URLS.get(language)
-    if main_url is None:
-        return None
+async def language_callback(button, interaction: discord.Interaction):
+    await interaction.response.defer(ephemeral=True)
+    for item in button.view.children:
+        item.disabled = True
+    await interaction.edit_original_response(view=button.view)
 
-    response = await get_client().get(main_url, timeout=10)
-    response.raise_for_status()
-    data = response.json()
-
-    events_sorted = sorted(
-        data["events"][:5],
-        key=lambda event: event.get("announcement_body", {}).get("posttime", 0),
-        reverse=True
-    )
-    return [str(event["gid"]) for event in events_sorted[1:]]
+    await button.view.on_select(interaction, button.language)
 
 
-# =============== парсинг
+def create_language_view(role: discord.Role, on_select):
+    buttons = [
+        create_button(language, language_callback, language=language)
+        for language in ("Russian", "English")
+    ]
+    return create_view(buttons, role=role.mention, role_id=role.id, on_select=on_select)
 
 
-def select_event(data, sent_ids):
-    for event in data["events"][:5]:
-        if str(event["gid"]) not in sent_ids:
-            return event
-    return None
+def split_text(text: str, limit: int = 1900) -> list[str]:
+    parts, current = [], ""
+    for line in text.split("\n"):
+        while len(line) > limit:
+            if current:
+                parts.append(current)
+                current = ""
+            parts.append(line[:limit])
+            line = line[limit:]
+        if current and len(current) + len(line) + 1 > limit:
+            parts.append(current)
+            current = line
+        else:
+            current = f"{current}\n{line}" if current else line
+    if current:
+        parts.append(current)
+    return parts
 
 
-def parse_sent_ids(sent_news_ids, last_news_id):
-    sent_ids = json.loads(sent_news_ids) if sent_news_ids else []
-    if not sent_ids and last_news_id:
-        sent_ids = [last_news_id]
-    return [str(x) for x in sent_ids]
+class DescriptionButton(
+    discord.ui.DynamicItem[discord.ui.Button],
+    template=r'desc:(?P<kind>news|yt):(?P<item_id>[\w-]+):(?P<lang>\w+)'
+):
+    def __init__(self, kind: str, item_id: str, lang: str):
+        super().__init__(discord.ui.Button(
+            label='Description' if lang == 'English' else 'Описание',
+            style=discord.ButtonStyle.secondary,
+            custom_id=f'desc:{kind}:{item_id}:{lang}',
+        ))
+        self.kind, self.item_id, self.lang = kind, item_id, lang
 
+    @classmethod
+    async def from_custom_id(cls, interaction, item, match: re.Match[str], /):
+        return cls(match['kind'], match['item_id'], match['lang'])
 
-STEAM_IMG = 'https://clan.akamai.steamstatic.com/images'
+    async def callback(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True, thinking=True)
 
-KNOWN_TAGS = (
-    r'list|olist|table|tr|td|th|p|h[1-6]|b|i|u|strike|spoiler|code|'
-    r'quote|url|img|previewyoutube|carousel|center|noparse|hr|\*'
-)
-
-
-def _clean_bbcode(text: str) -> str:
-    text = html.unescape(text).replace('\r\n', '\n')
-    text = text.replace('{STEAM_CLAN_IMAGE}', STEAM_IMG)
-    text = text.replace('{STEAM_CLAN_LOC_IMAGE}', STEAM_IMG)
-
-    # карусели и медиа
-    text = re.sub(r'\[carousel[^\]]*\].*?\[/carousel\]', '', text, flags=re.I | re.S)
-    text = re.sub(r'\[img[^\]]*\].*?\[/img\]', '', text, flags=re.I | re.S)
-    text = re.sub(
-        r'\[previewyoutube=([^;\]]+)[^\]]*\]\s*\[/previewyoutube\]',
-        r'\nhttps://youtu.be/\1\n', text, flags=re.I
-    )
-
-    # заголовки
-    for level in (1, 2, 3):
-        text = re.sub(
-            rf'\[h{level}\](.*?)\[/h{level}\]',
-            lambda m, l=level: f"\n\n{'#' * l} {m.group(1).strip()}\n",
-            text, flags=re.I | re.S
-        )
-    text = re.sub(r'\[h[4-6]\](.*?)\[/h[4-6]\]', r'\n**\1**\n', text, flags=re.I | re.S)
-
-    # оформление
-    text = re.sub(r'\[b\](.*?)\[/b\]', r'**\1**', text, flags=re.I | re.S)
-    text = re.sub(r'\[i\](.*?)\[/i\]', r'*\1*', text, flags=re.I | re.S)
-    text = re.sub(r'\[u\](.*?)\[/u\]', r'__\1__', text, flags=re.I | re.S)
-    text = re.sub(r'\[strike\](.*?)\[/strike\]', r'~~\1~~', text, flags=re.I | re.S)
-    text = re.sub(r'\[spoiler\](.*?)\[/spoiler\]', r'||\1||', text, flags=re.I | re.S)
-    text = re.sub(r'\[code\](.*?)\[/code\]', r'`\1`', text, flags=re.I | re.S)
-    text = re.sub(r'\[hr\]\s*(\[/hr\])?', '\n──────────\n', text, flags=re.I)
-
-    # цитаты
-    text = re.sub(
-        r'\[quote(?:=[^\]]*)?\](.*?)\[/quote\]',
-        lambda m: '\n' + '\n'.join(
-            f'> {line.strip()}' for line in m.group(1).splitlines() if line.strip()
-        ) + '\n',
-        text, flags=re.I | re.S
-    )
-
-    # ссылки
-    def link(m):
-        url, label = m.group(1).strip(), m.group(2).strip()
-        return url if not label or label == url else f'{label} (<{url}>)'
-
-    text = re.sub(r'\[url=([^\]]+)\](.*?)\[/url\]', link, text, flags=re.I | re.S)
-    text = re.sub(r'\[url\](.*?)\[/url\]', r'\1', text, flags=re.I | re.S)
-
-    # списки
-    text = re.sub(r'\[/?o?list\]', '\n', text, flags=re.I)
-    text = re.sub(r'\s*\[\*\]\s*', '\n- ', text)
-
-    # таблицы
-    text = re.sub(r'\[/t[dh]\]', ' | ', text, flags=re.I)
-    text = re.sub(r'\[/tr\]', '\n', text, flags=re.I)
-
-    # абзацы
-    text = re.sub(r'\[/p\]', '\n\n', text, flags=re.I)
-
-    # остаток известных тегов
-    text = re.sub(rf'\[/?(?:{KNOWN_TAGS})(?:[=\s][^\]]*)?\]', '', text, flags=re.I)
-
-    # чистка пробелов
-    text = re.sub(r'[ \t]+\n', '\n', text)
-    text = re.sub(r'\n[ \t]+', '\n', text)
-    text = re.sub(r' \|\s*(?=\n|$)', '', text)
-    text = re.sub(r'([^\n])\n(#{1,3} )', r'\1\n\n\2', text)
-    text = re.sub(r'\n{3,}', '\n\n', text)
-
-    return text.strip()
-
-
-def _event_text(event: dict):
-    body = (event.get("announcement_body") or {}).get("body")
-    if body:
-        return _clean_bbcode(body)
-
-    try:
-        meta = json.loads(event.get("jsondata") or "{}")
-    except ValueError:
-        meta = {}
-
-    for key in ("localized_summary", "localized_subtitle"):
-        values = meta.get(key) or []
-        for value in values:
-            if value:
-                return _clean_bbcode(value)
-
-    return event.get("event_notes") or None
-
-
-# =============== единое хранилище описаний (YouTube + новости)
-
-
-def _store_key(kind: str, item_id, lang: str) -> str:
-    return f"yt:{item_id}" if kind != "news" else f"news:{item_id}:{lang}"
-
-
-def _load_store():
-    global _store
-    try:
-        _store = json.loads(_STORE_PATH.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
-        _store = {}
-
-
-def remember(kind: str, item_id, lang: str, text: str) -> None:
-    if not item_id or not text:
-        return
-    key = _store_key(kind, item_id, lang)
-    with _store_lock:
-        if _store.get(key) == text:
+        now = time.monotonic()
+        uid = interaction.user.id
+        if now - _user_last.get(uid, 0) < USER_COOLDOWN:
+            await interaction.followup.send("Подождите немного / Please wait a bit.", ephemeral=True)
             return
-        _store[key] = text
-        if len(_store) > _STORE_LIMIT:
-            for old in list(_store)[:len(_store) - _STORE_LIMIT]:
-                _store.pop(old, None)
-        _STORE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        tmp = _STORE_PATH.with_suffix(".tmp")
-        tmp.write_text(json.dumps(_store, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(_STORE_PATH)
+        _user_last[uid] = now
+
+        if len(_user_last) > 5000:
+            for u in [u for u, t in _user_last.items() if now - t > USER_COOLDOWN]:
+                _user_last.pop(u, None)
+
+        text = await get_description(self.kind, self.item_id, self.lang)
+        if not text:
+            await interaction.followup.send("Description not found.", ephemeral=True)
+            return
+
+        for part in split_text(text, 1900):
+            await interaction.followup.send(part, ephemeral=True)
+            await asyncio.sleep(0.3)
 
 
-def remember_video(video: dict) -> None:
-    remember("yt", video.get("video_id"), "", video.get("description") or "")
-
-
-_load_store()
-
-
-# =============== описание
-
-
-async def get_description(kind: str, item_id: str, lang: str) -> str | None:
-    key = (kind, str(item_id), lang)
-    cached = _desc_cache.get(key)
-    if cached and time.time() - cached[0] < _DESC_TTL:
-        return cached[1]
-
-    text = _store.get(_store_key(kind, item_id, lang))
-
-    if not text and kind == "news":
-        results = await get_data_news()          # [rus_response, eng_response]
-        idx = _LANG_INDEX.get(lang, 1)
-
-        event = next(
-            (e for e in (results[idx] or {}).get("events", [])
-             if str(e.get("gid")) == str(item_id)),
-            None,
-        )
-        save = event is not None
-        if event is None:
-            event = next(
-                (e for e in (results[1 - idx] or {}).get("events", [])
-                 if str(e.get("gid")) == str(item_id)),
-                None,
-            )
-        if event is None:
-            return None
-
-        text = await asyncio.to_thread(_event_text, event)
-        if text and save:
-            await asyncio.to_thread(remember, "news", item_id, lang, text)
-
-    elif not text:
-        yt_data = await get_youtube_data()
-        for code in (lang, "Russian" if lang == "English" else "English"):
-            v = (yt_data or {}).get(code)
-            if isinstance(v, dict) and str(v.get("video_id")) == str(item_id):
-                await asyncio.to_thread(remember_video, v)
-                text = v.get("description")
-                break
-
-    if not text:
-        return None
-
-    _desc_cache[key] = (time.time(), text)
-    return text
+def description_view(kind: str, item_id, lang: str) -> discord.ui.View:
+    view = discord.ui.View(timeout=None)
+    view.add_item(DescriptionButton(kind, str(item_id), lang))
+    return view
