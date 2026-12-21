@@ -165,6 +165,7 @@ async def save_youtube(interaction: discord.Interaction, language: str, role: di
 
 
 async def handle_forbidden(bot, guild_id: int, channel_id: int):
+    invite = "https://discord.com/oauth2/authorize?client_id=1528811790530773092&permissions=150528&integration_type=0&scope=bot+applications.commands"
     guild = bot.get_guild(guild_id)
     channel = bot.get_channel(channel_id)
 
@@ -185,11 +186,16 @@ async def handle_forbidden(bot, guild_id: int, channel_id: int):
 
     try:
         owner = guild.owner or await bot.fetch_user(guild.owner_id)
+
         await owner.send(
-            f":flag_us: I can't send messages in {channel_name} on **{guild_name}**. "
+            f":flag_us: I can't send messages in <#{channel_id}> on **{guild_name}**.\n"
             f"Missing permissions: {missing_text}.\n"
-            f":flag_ru: Я не могу отправлять сообщения в {channel_name} на сервере **{guild_name}**. "
-            f"Не хватает прав: {missing_text}."
+            f"-# This notice is sent once per bot restart until the issue is fixed.\n"
+            f"-# Use this link to re-add BvvD with all permissions needed: <{invite}>\n\n"
+            f":flag_ru: Я не могу отправлять сообщения в <#{channel_id}> на сервере **{guild_name}**.\n"
+            f"Не хватает прав: {missing_text}.\n"
+            f"-# Это сообщение приходит один раз при каждом перезапуске бота, пока проблема не будет исправлена.\n"
+            f"-# Воспользуйтесь ссылкой, чтобы добавить BvvD со всеми нужными правами: <{invite}>"
         )
     except discord.HTTPException:
         pass
