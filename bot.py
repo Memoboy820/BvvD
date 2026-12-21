@@ -94,5 +94,8 @@ async def on_guild_join(guild: discord.Guild):
 @bot.event
 async def on_ready():
     print(f"Logged in as {bot.user}")
+    print(f"{bot.user} | Кол-во серверов: {len(bot.guilds)}")
+    for guild in bot.guilds:
+        print(f" - {guild.name} ({guild.id}), участников: {guild.member_count}")
 
 bot.run(TOKEN)
