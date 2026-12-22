@@ -101,3 +101,16 @@ def delete_sql_yt(interaction):
             DELETE FROM youtube_settings
             WHERE guild_id = ? AND channel_id = ?
         """, (interaction.guild.id, interaction.channel.id))
+
+
+def update_sql_many_yt(package: list[tuple[str, int, str]]):
+    try:
+        with connect() as conn, conn, closing(conn.cursor()) as cursor:
+            for current_video_id, guild_id, language in package:
+                cursor.execute("""
+                    UPDATE youtube_settings
+                    SET last_video_id = ?
+                    WHERE guild_id = ? AND language = ?
+                """, (current_video_id, guild_id, language))
+    except Exception as e:
+        print(f"[PCKG SQL YT] - не удалось сохранить: {e}")

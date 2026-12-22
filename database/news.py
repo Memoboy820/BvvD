@@ -114,3 +114,16 @@ def delete_sql(interaction: discord.Interaction):
             DELETE FROM news_settings
             WHERE channel_id = ?;
         """, (interaction.channel.id,))
+
+def update_sql_many_news(package: list[tuple[str, int, str, list[str]]]):
+    try:
+        with connect() as conn, conn, closing(conn.cursor()) as cursor:
+            for current_news_id, channel_id, language, sent_ids in package:
+                new_ids = list(dict.fromkeys([*sent_ids, current_news_id]))[-20:]
+                cursor.execute("""
+                    UPDATE news_settings
+                    SET last_news_id = ?, sent_news_ids = ?
+                    WHERE channel_id = ? AND language = ?
+                """, (current_news_id, json.dumps(new_ids), channel_id, language))
+    except Exception as e:
+        print(f"[PCKG SQL NEWS] - не удалось сохранить: {e}")

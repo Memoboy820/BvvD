@@ -270,7 +270,7 @@ _notified_channels = set()
 # ============ сохранение описаний
 
 desc_cache: dict = {}
-DESC_TTL = 600
+DESC_TTL = 259200            # 3 дня
 LANG_INDEX = {"Russian": 0, "English": 1}
 
 STORE_PATH = Path("data/descriptions.json")

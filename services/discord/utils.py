@@ -3,10 +3,10 @@ import discord
 from config import NO_CHANGES_TEXT, DATAMINE_FOOTER, REQUIRED_PERMS, _notified_channels
 import asyncio
 
-from database.news import insert_sql, update_sql
+from database.news import insert_sql, update_sql_many_news
 from services.discord.embeds import SAVE_ERROR_TEXT, build_news_embed, success_embed, build_youtube_embed
 from services.requests.news import get_initial_sent_ids, parse_sent_ids, select_event
-from database.youtube import insert_sql_yt, update_sql_yt
+from database.youtube import insert_sql_yt, update_sql_many_yt
 from services.discord.ui import description_view
 from services.discord.data import remember_news, remember_video
 
@@ -31,19 +31,26 @@ def role_mention(role_id: int, guild_id: int) -> str:
 
 async def broadcast_datamines(bot, rows, message, ai_text_list):
     """фулл рассылка с запоминанием датамайнов"""
-    for guild_id, channel_id, role_id in rows:
-        channel = bot.get_channel(channel_id)
-        if channel is None:
-            continue
-        try:
-            if NO_CHANGES_TEXT not in ai_text_list:
-                await channel.send(content=role_mention(role_id, guild_id))
-            await channel.send(content=f'# {message}:')
-            for text in ai_text_list:
-                await channel.send(content=f"{text[:1950]}")
-            await channel.send(content=DATAMINE_FOOTER)
-        except Exception as e:
-            print(f'[SEND] - {e}')
+    sem = asyncio.Semaphore(5)
+
+    async def send_one(guild_id, channel_id, role_id):
+        async with sem:
+            channel = bot.get_channel(channel_id)
+            if channel is None:
+                return
+            try:
+                if NO_CHANGES_TEXT not in ai_text_list:
+                    await channel.send(content=role_mention(role_id, guild_id))
+                await channel.send(content=f'# {message}:')
+                for text in ai_text_list:
+                    await channel.send(content=f"{text[:1950]}")
+                await channel.send(content=DATAMINE_FOOTER)
+            except discord.Forbidden:
+                await handle_forbidden(bot, guild_id, channel_id)
+            except Exception as e:
+                print(f"[SEND] guild={guild_id} error={type(e).__name__}: {e}")
+
+    await asyncio.gather(*(send_one(*row) for row in rows))
 
 
 # ======== ньюсы
@@ -51,46 +58,50 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
 
 async def broadcast_news(bot, rows, data_by_language):
     """фулл рассылка с запоминанием новостей"""
+    sem = asyncio.Semaphore(10)
     to_save = {}
-    for guild_id, channel_id, role_id, last_news_id, sent_news_ids, language in rows:
-        try:
-            lang_data = data_by_language.get(language)
-            if lang_data is None:
-                continue
+    package = []
 
-            sent_ids = parse_sent_ids(sent_news_ids, last_news_id)
+    async def send_one(guild_id, channel_id, role_id, last_news_id, sent_news_ids, language):
+        async with sem:
+            try:
+                lang_data = data_by_language.get(language)
+                if lang_data is None:
+                    return
 
-            selected_event = select_event(lang_data, sent_ids)
-            if selected_event is None:
-                continue
+                sent_ids = parse_sent_ids(sent_news_ids, last_news_id)
+                selected_event = select_event(lang_data, sent_ids)
+                if selected_event is None:
+                    return
 
-            channel = bot.get_channel(channel_id)
-            if channel is None:
-                continue
+                channel = bot.get_channel(channel_id)
+                if channel is None:
+                    return
 
-            embed = build_news_embed(selected_event, language)
-            await channel.send(
-                content=role_mention(role_id, guild_id),
-                embed=embed,
-                view=description_view('news', selected_event["gid"], language)
-            )
+                embed = build_news_embed(selected_event, language)
+                await channel.send(
+                    content=role_mention(role_id, guild_id),
+                    embed=embed,
+                    view=description_view('news', selected_event["gid"], language)
+                )
 
-            await asyncio.to_thread(
-                update_sql,
-                current_news_id=selected_event["gid"],
-                channel_id=channel_id,
-                language=language,
-                sent_ids=sent_ids
-            )
+                to_save[(selected_event["gid"], language)] = selected_event
+                package.append((selected_event["gid"], channel_id, language, sent_ids))
 
-            to_save[(selected_event["gid"], language)] = selected_event
+            except discord.Forbidden:
+                await handle_forbidden(bot, guild_id, channel_id)
 
+            except Exception as e:
+                print(f"[SEND] guild={guild_id} language={language} error={type(e).__name__}: {e}")
 
-        except discord.Forbidden:
-            await handle_forbidden(bot, guild_id, channel_id)
+    await asyncio.gather(*(send_one(*row) for row in rows))
 
-        except Exception as e:
-            print(f"[SEND] guild={guild_id} language={language} error={type(e).__name__}: {e}")
+    if package:
+        await asyncio.to_thread(
+                    update_sql_many_news,
+                    package=package
+                )
+    
     for (gid, lang), event in to_save.items():
         try:
             await asyncio.to_thread(remember_news, gid, lang, event)
@@ -132,48 +143,53 @@ async def save_news(interaction: discord.Interaction, language: str, role: disco
 async def broadcast_youtube(bot, rows, data_by_language):
     """фулл рассылка с запоминанием ютуба"""
     to_save = {}
-    
-    for guild_id, channel_id, language, last_video_id, role_id in rows:
-        try:
-            video = data_by_language.get(language)
-            if video is None:
-                continue
+    package = []
+    sem = asyncio.Semaphore(10)
 
-            if video["video_id"] == last_video_id:
-                continue
+    async def send_one(guild_id, channel_id, language, last_video_id, role_id):
+        async with sem:
+            try:
+                video = data_by_language.get(language)
+                if video is None:
+                    return
 
-            channel = bot.get_channel(channel_id)
-            if channel is None:
-                continue
+                if video["video_id"] == last_video_id:
+                    return
 
-            embed = build_youtube_embed(video)
-            await channel.send(
-                content=role_mention(role_id, guild_id),
-                embed=embed,
-                view=description_view('yt', video["video_id"], language)
-            )
+                channel = bot.get_channel(channel_id)
+                if channel is None:
+                    return
 
+                embed = build_youtube_embed(video)
+                await channel.send(
+                    content=role_mention(role_id, guild_id),
+                    embed=embed,
+                    view=description_view('yt', video["video_id"], language)
+                )
 
-            await asyncio.to_thread(
-                update_sql_yt,
-                current_video_id=video["video_id"],
-                guild_id=guild_id,
-                language=language
-            )
+                to_save[video["video_id"]] = video
+                package.append((video["video_id"], guild_id, language))
 
-            to_save[video["video_id"]] = video
+            except discord.Forbidden:
+                await handle_forbidden(bot, guild_id, channel_id)
 
-        except discord.Forbidden:
-            await handle_forbidden(bot, guild_id, channel_id)
+            except Exception as e:
+                print(f"[SEND] guild={guild_id} language={language} error={type(e).__name__}: {e}")
 
-        except Exception as e:
-            print(f"[SEND] guild={guild_id} language={language} error={type(e).__name__}: {e}")
+    await asyncio.gather(*(send_one(*row) for row in rows))
+
+    if package:
+        await asyncio.to_thread(
+            update_sql_many_yt,
+            package=package
+        )
 
     for video_id, video in to_save.items():
         try:
             await asyncio.to_thread(remember_video, video)
         except Exception as e:
             print(f"[SAVE] video={video_id} error={type(e).__name__}: {e}")
+
 
 
 
