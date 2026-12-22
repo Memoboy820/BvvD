@@ -29,21 +29,18 @@ class NewsCog(commands.Cog):
     async def setnews(self, interaction: discord.Interaction, role: discord.Role):
         await interaction.response.defer(ephemeral=True)
 
-        try:
 
-            async def on_select(interaction: discord.Interaction, language: str):
-                await save_news(interaction, language, role)
+        async def on_select(interaction: discord.Interaction, language: str):
+            await save_news(interaction, language, role)
 
-            view = create_language_view(role, on_select)
-            embed = discord.Embed(
-                title='News Pings / Пинги Новостей',
-                description=':flag_us: Choose one of the WT News languages for this channel: \n:flag_ru: Выберите язык Новостей ВарТандера для этого канала:',
-                color=0xFFFFFF
-            )
-            await interaction.followup.send(embed=embed, view=view, ephemeral=True)
-        except Exception as e:
-            print(f'SetNEWS: {e}')
-            await interaction.followup.send("Не удалось сохранить изменения | Couldn't save the changes", ephemeral=True)
+        view = create_language_view(role, on_select)
+        embed = discord.Embed(
+            title='News Pings / Пинги Новостей',
+            description=':flag_us: Choose one of the WT News languages for this channel: \n:flag_ru: Выберите язык Новостей ВарТандера для этого канала:',
+            color=0xFFFFFF
+        )
+        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+
 
 # -- удаление
 
