@@ -58,7 +58,7 @@ def build_news_embed(event, language):
         color=0xFFFFFF
     )
     embed.set_image(url=f"https://clan.akamai.steamstatic.com/images/{clan_id}/{image_id}")
-    embed.set_footer(text='📍News provided by BvvD bot')
+    embed.set_footer(text='📍News provided by [BvvD](https://discord.com/oauth2/authorize?client_id=1532035279165067396&permissions=150528&integration_type=0&scope=bot+applications.commands) bot')
 
     author = AUTHOR_NAMES.get(language)
     if author:
@@ -81,7 +81,7 @@ def build_youtube_embed(video):
 
     embed.set_thumbnail(url=video["avatar_url"])
     embed.set_image(url=video["thumb_url"])
-    embed.set_footer(text='📍New video provided by BvvD bot')
+    embed.set_footer(text='📍News provided by [BvvD](https://discord.com/oauth2/authorize?client_id=1532035279165067396&permissions=150528&integration_type=0&scope=bot+applications.commands) bot')
     embed.set_author(name=video["channel_title"])
     return embed
 
