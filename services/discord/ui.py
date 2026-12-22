@@ -3,6 +3,7 @@ import discord
 import re
 import asyncio
 import time
+from config import INVITE
 
 
 _user_last: dict[int, float] = {}
@@ -133,4 +134,11 @@ class DescriptionButton(
 def description_view(kind: str, item_id, lang: str) -> discord.ui.View:
     view = discord.ui.View(timeout=None)
     view.add_item(DescriptionButton(kind, str(item_id), lang))
+
+    view.add_item(discord.ui.Button(
+        label="Add BvvD",
+        style=discord.ButtonStyle.link,
+        url=INVITE,
+        emoji="📍",
+    ))
     return view
