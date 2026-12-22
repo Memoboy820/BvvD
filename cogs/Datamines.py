@@ -34,9 +34,6 @@ class DataminesCog(commands.Cog):
         await interaction.response.defer(ephemeral=True)
         role_id = role.id
 
-        async def on_select(interaction: discord.Interaction, language: str):
-            await self.save_news(interaction, language, role)
-
         embed = success_embed(
             f"{interaction.channel.mention} is now **set** for WarThunder datamines, and will ping members on changes in game's files with {role.mention} role"
         )

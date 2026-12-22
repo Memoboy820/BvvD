@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
-
+import threading
+from pathlib import Path
 load_dotenv()
 
 
@@ -57,6 +58,15 @@ AUTHOR_NAMES = {
     'Russian': 'Новости War Thunder',
     'English': 'War Thunder News',
 }
+
+# == парсинг
+
+STEAM_IMG = 'https://clan.akamai.steamstatic.com/images'
+
+KNOWN_TAGS = (
+    r'list|olist|table|tr|td|th|p|h[1-6]|b|i|u|strike|spoiler|code|'
+    r'quote|url|img|previewyoutube|carousel|center|noparse|hr|\*'
+)
 
 
 # ================================== DATAMINES
@@ -255,3 +265,15 @@ REQUIRED_PERMS = {
 }
 
 _notified_channels = set()
+
+
+# ============ сохранение описаний
+
+desc_cache: dict = {}
+DESC_TTL = 600
+LANG_INDEX = {"Russian": 0, "English": 1}
+
+STORE_PATH = Path("data/descriptions.json")
+STORE_LIMIT = 500
+store: dict = {}
+store_lock = threading.Lock() # блокировка потоков чтоб не убить жсон

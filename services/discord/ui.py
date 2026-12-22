@@ -1,4 +1,4 @@
-from services.requests.news import get_description
+from services.discord.data import get_description
 import discord
 import re
 import asyncio

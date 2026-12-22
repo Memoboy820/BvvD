@@ -5,10 +5,10 @@ import asyncio
 
 from database.news import insert_sql, update_sql
 from services.discord.embeds import SAVE_ERROR_TEXT, build_news_embed, success_embed, build_youtube_embed
-from services.requests.news import get_initial_sent_ids, parse_sent_ids, select_event, remember_video
+from services.requests.news import get_initial_sent_ids, parse_sent_ids, select_event
 from database.youtube import insert_sql_yt, update_sql_yt
 from services.discord.ui import description_view
-
+from services.discord.data import remember_news, remember_video
 
 
 
@@ -30,6 +30,7 @@ def role_mention(role_id: int, guild_id: int) -> str:
 
 
 async def broadcast_datamines(bot, rows, message, ai_text_list):
+    """фулл рассылка с запоминанием датамайнов"""
     for guild_id, channel_id, role_id in rows:
         channel = bot.get_channel(channel_id)
         if channel is None:
@@ -49,6 +50,8 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
 
 
 async def broadcast_news(bot, rows, data_by_language):
+    """фулл рассылка с запоминанием новостей"""
+    to_save = {}
     for guild_id, channel_id, role_id, last_news_id, sent_news_ids, language in rows:
         try:
             lang_data = data_by_language.get(language)
@@ -80,11 +83,22 @@ async def broadcast_news(bot, rows, data_by_language):
                 sent_ids=sent_ids
             )
 
+            to_save[(selected_event["gid"], language)] = selected_event
+
+
         except discord.Forbidden:
             await handle_forbidden(bot, guild_id, channel_id)
 
         except Exception as e:
             print(f"[SEND] guild={guild_id} language={language} error={type(e).__name__}: {e}")
+    for (gid, lang), event in to_save.items():
+        try:
+            await asyncio.to_thread(remember_news, gid, lang, event)
+        except Exception as e:
+            print(f"[SAVE] gid={gid} language={lang} error={type(e).__name__}: {e}")
+
+
+
 
 
 async def save_news(interaction: discord.Interaction, language: str, role: discord.Role):
@@ -116,6 +130,9 @@ async def save_news(interaction: discord.Interaction, language: str, role: disco
 
 
 async def broadcast_youtube(bot, rows, data_by_language):
+    """фулл рассылка с запоминанием ютуба"""
+    to_save = {}
+    
     for guild_id, channel_id, language, last_video_id, role_id in rows:
         try:
             video = data_by_language.get(language)
@@ -124,8 +141,6 @@ async def broadcast_youtube(bot, rows, data_by_language):
 
             if video["video_id"] == last_video_id:
                 continue
-
-            await asyncio.to_thread(remember_video, video)
 
             channel = bot.get_channel(channel_id)
             if channel is None:
@@ -138,6 +153,7 @@ async def broadcast_youtube(bot, rows, data_by_language):
                 view=description_view('yt', video["video_id"], language)
             )
 
+
             await asyncio.to_thread(
                 update_sql_yt,
                 current_video_id=video["video_id"],
@@ -145,11 +161,19 @@ async def broadcast_youtube(bot, rows, data_by_language):
                 language=language
             )
 
+            to_save[video["video_id"]] = video
+
         except discord.Forbidden:
             await handle_forbidden(bot, guild_id, channel_id)
 
         except Exception as e:
             print(f"[SEND] guild={guild_id} language={language} error={type(e).__name__}: {e}")
+
+    for video_id, video in to_save.items():
+        try:
+            await asyncio.to_thread(remember_video, video)
+        except Exception as e:
+            print(f"[SAVE] video={video_id} error={type(e).__name__}: {e}")
 
 
 
@@ -214,3 +238,14 @@ async def handle_forbidden(bot, guild_id: int, channel_id: int):
         )
     except discord.HTTPException:
         pass
+
+
+
+
+
+
+
+
+
+
+# ============================== Описание роликов

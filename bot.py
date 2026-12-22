@@ -5,6 +5,7 @@ from discord.ext import commands
 from dotenv import load_dotenv
 from services.requests.client import start_client, close_client
 from services.discord.ui import DescriptionButton
+from services.discord.data import load_data
 import asyncio
 
 
@@ -50,6 +51,10 @@ class MyTree(app_commands.CommandTree):
 
 class BvvD(commands.Bot):
     async def setup_hook(self):
+        """дата"""
+        await asyncio.to_thread(load_data)
+
+        
         """загрузка когов"""
         await self.load_extension("cogs.YouTube")
         await self.load_extension("cogs.News")
@@ -60,7 +65,6 @@ class BvvD(commands.Bot):
         """подгруз обьектов"""
         self.add_dynamic_items(DescriptionButton)
         await asyncio.to_thread(start_client)
-
 
 
         """синк"""
