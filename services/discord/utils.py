@@ -36,8 +36,10 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
     async def send_one(guild_id, channel_id, role_id):
         async with sem:
             channel = bot.get_channel(channel_id)
+
             if channel is None:
                 return
+            
             try:
                 if NO_CHANGES_TEXT not in ai_text_list:
                     await channel.send(content=role_mention(role_id, guild_id))
@@ -45,8 +47,10 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
                 for text in ai_text_list:
                     await channel.send(content=f"{text[:1950]}")
                 await channel.send(content=DATAMINE_FOOTER)
+
             except discord.Forbidden:
                 await handle_forbidden(bot, guild_id, channel_id)
+                
             except Exception as e:
                 print(f"[SEND] guild={guild_id} error={type(e).__name__}: {e}")
 
@@ -57,6 +61,7 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
 
 
 async def broadcast_news(bot, rows, data_by_language):
+
     """фулл рассылка с запоминанием новостей"""
     sem = asyncio.Semaphore(10)
     to_save = {}
