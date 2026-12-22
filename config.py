@@ -281,7 +281,3 @@ store_lock = threading.Lock() # блокировка потоков чтоб н�
 
 
 
-# ================= прочее
-
-
-INVITE = "https://discord.com/oauth2/authorize?client_id=1532035279165067396&permissions=150528&integration_type=0&scope=bot+applications.commands"
