@@ -50,7 +50,7 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
 
             except discord.Forbidden:
                 await handle_forbidden(bot, guild_id, channel_id)
-                
+
             except Exception as e:
                 print(f"[SEND] guild={guild_id} error={type(e).__name__}: {e}")
 
@@ -83,10 +83,10 @@ async def broadcast_news(bot, rows, data_by_language):
                 if channel is None:
                     return
 
-                embed = build_news_embed(selected_event, language)
+                embeds = build_news_embed(selected_event, language)
                 await channel.send(
                     content=role_mention(role_id, guild_id),
-                    embed=embed,
+                    embeds=embeds,
                     view=description_view('news', selected_event["gid"], language)
                 )
 
@@ -165,10 +165,10 @@ async def broadcast_youtube(bot, rows, data_by_language):
                 if channel is None:
                     return
 
-                embed = build_youtube_embed(video)
+                embeds = build_youtube_embed(video)
                 await channel.send(
                     content=role_mention(role_id, guild_id),
-                    embed=embed,
+                    embeds=embeds,
                     view=description_view('yt', video["video_id"], language)
                 )
 

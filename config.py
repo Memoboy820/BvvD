@@ -277,3 +277,11 @@ STORE_PATH = Path("data/descriptions.json")
 STORE_LIMIT = 500
 store: dict = {}
 store_lock = threading.Lock() # блокировка потоков чтоб не убить жсон
+
+
+
+
+# ================= прочее
+
+
+INVITE = "https://discord.com/oauth2/authorize?client_id=1532035279165067396&permissions=150528&integration_type=0&scope=bot+applications.commands"

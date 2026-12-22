@@ -1,7 +1,7 @@
 import discord
 import json
 from services.utils import bbcode_to_discord 
-from config import AUTHOR_NAMES
+from config import AUTHOR_NAMES, INVITE
 
 
 COLOR = 0xFFFFFF
@@ -27,14 +27,6 @@ def not_set_embed(section: str) -> discord.Embed:
     return title_embed(f'This channel is **not** set for any **{section}** pings')
 
 
-def success_embed(text: str, title: str = "Done!") -> discord.Embed:
-    embed = discord.Embed(color=COLOR)
-    embed.add_field(name=title, value=text)
-    return embed
-
-
-def title_embed(title: str) -> discord.Embed:
-    return discord.Embed(title=title, color=COLOR)
 
 
 
@@ -45,7 +37,7 @@ def news_description(event) -> str:
     return bbcode_to_discord(event["announcement_body"]["body"])
 
 
-def build_news_embed(event, language):
+def build_news_embed(event, language) -> list[discord.Embed]:
     announcement = event["announcement_body"]
     app_id = event["appid"]
     news_id = event["gid"]
@@ -57,33 +49,41 @@ def build_news_embed(event, language):
         url=f"https://steamcommunity.com/games/{app_id}/announcements/detail/{news_id}",
         color=0xFFFFFF
     )
+    credit = discord.Embed(
+        description=f"📍News provided by [BvvD]({INVITE}) bot",
+        color=0x2B2D31,
+    )
+
     embed.set_image(url=f"https://clan.akamai.steamstatic.com/images/{clan_id}/{image_id}")
-    embed.set_footer(text='📍News provided by [BvvD](https://discord.com/oauth2/authorize?client_id=1532035279165067396&permissions=150528&integration_type=0&scope=bot+applications.commands) bot')
 
     author = AUTHOR_NAMES.get(language)
     if author:
         embed.set_author(name=author)
-    return embed
+    return [embed, credit]
 
 
 
 # ============================== yt
 
-def build_youtube_embed(video):
+def build_youtube_embed(video) -> list[discord.Embed]:
     embed = discord.Embed(
         title=video["title"],
         url=f'https://www.youtube.com/watch?v={video["video_id"]}',
         color=0xFFFFFF
     )
+    credit = discord.Embed(
+        description=f"📍News provided by [BvvD]({INVITE}) bot",
+        color=0x2B2D31,
+    )
+
 
     if video["live"] != 'none':
         embed.add_field(name='📹 LIVE', value="\u200b", inline=False)
 
     embed.set_thumbnail(url=video["avatar_url"])
     embed.set_image(url=video["thumb_url"])
-    embed.set_footer(text='📍News provided by [BvvD](https://discord.com/oauth2/authorize?client_id=1532035279165067396&permissions=150528&integration_type=0&scope=bot+applications.commands) bot')
     embed.set_author(name=video["channel_title"])
-    return embed
+    return [embed, credit]
 
 
 def youtube_description(video) -> str:
