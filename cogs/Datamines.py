@@ -33,16 +33,16 @@ class DataminesCog(commands.Cog):
     async def setdataminepings(self, interaction: discord.Interaction, role: discord.Role):
         await interaction.response.defer(ephemeral=True)
         role_id = role.id
-
         embed = success_embed(
             f"{interaction.channel.mention} is now **set** for WarThunder datamines, and will ping members on changes in game's files with {role.mention} role"
         )
 
-        await asyncio.to_thread(insert_sql_dtmns, interaction=interaction, role_id=role_id)
-
-
-        await interaction.followup.send(embed=embed, ephemeral=True)
-        await interaction.followup.send("Не удалось сохранить изменения | Couldn't save the changes", ephemeral=True)
+        try:
+            await asyncio.to_thread(insert_sql_dtmns, interaction=interaction, role_id=role_id)
+            await interaction.followup.send(embed=embed, ephemeral=True)
+        except Exception as e:
+            print(f'SetDTMNS: {e}')
+            await interaction.followup.send("Не удалось сохранить изменения | Couldn't save the changes", ephemeral=True)
 
 
 
@@ -54,7 +54,6 @@ class DataminesCog(commands.Cog):
     @app_commands.checks.cooldown(1, 10, key=lambda interaction: interaction.guild_id)
     async def removedataminespings(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
-
 
         try:
             channel_ids = await asyncio.to_thread(get_channel_ids_dtmns, interaction=interaction)

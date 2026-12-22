@@ -28,17 +28,22 @@ class YouTubeCog(commands.Cog):
     async def setyoutubepings(self, interaction: discord.Interaction, role: discord.Role):
         await interaction.response.defer(ephemeral=True)
 
-        async def on_select(interaction: discord.Interaction, language: str):
-            await save_youtube(interaction, language, role)
+        try:
+            async def on_select(interaction: discord.Interaction, language: str):
+                await save_youtube(interaction, language, role)
 
 
-        view = create_language_view(role, on_select)
-        embed = discord.Embed(
-            title='YouTube Pings / Пинги Ютуба',
-            description=':flag_us: Choose one of the WT YouTube languages for this channel: \n:flag_ru: Выберите язык Ютуб канала ВарТандера для этого канала:',
-            color=0xFFFFFF
-        )
-        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+            view = create_language_view(role, on_select)
+            embed = discord.Embed(
+                title='YouTube Pings / Пинги Ютуба',
+                description=':flag_us: Choose one of the WT YouTube languages for this channel: \n:flag_ru: Выберите язык Ютуб канала ВарТандера для этого канала:',
+                color=0xFFFFFF
+            )
+            await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+
+        except Exception as e:
+            print(f'SetYT: {e}')
+            await interaction.followup.send("Не удалось сохранить изменения | Couldn't save the changes", ephemeral=True)
 
 
 
@@ -63,7 +68,7 @@ class YouTubeCog(commands.Cog):
 
 
         except Exception as e:
-            print(f'RemoveYTPings: {e}')
+            print(f'RemoveYT: {e}')
             await interaction.followup.send(SAVE_ERROR_TEXT, ephemeral=True)
 
 
