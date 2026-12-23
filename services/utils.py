@@ -33,3 +33,29 @@ def bbcode_to_discord(text: str) -> str:
     text = re.sub(r'\[(https?://[^\]]+)\]\(\1\)', r'\1', text)
 
     return text.strip()
+
+
+def split_text(text: str, limit: int = 1900) -> list[str]:
+    """отдает список текста, где элементы меньше лимита дискорда"""
+    parts, current = [], ""
+
+    for line in text.split("\n"):
+        while len(line) > limit:
+            if current:
+                parts.append(current)
+                current = ""
+
+            parts.append(line[:limit])
+            line = line[limit:]
+
+        if current and len(current) + len(line) + 1 > limit:
+            parts.append(current)
+            current = line
+
+        else:
+            current = f"{current}\n{line}" if current else line
+
+    if current:
+        parts.append(current)
+
+    return parts

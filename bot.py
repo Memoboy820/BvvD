@@ -6,9 +6,13 @@ from dotenv import load_dotenv
 from services.requests.client import start_client, close_client
 from services.discord.ui import DescriptionButton
 from services.discord.data import load_data
+from common.logger import configure_logging
+import logging
 import asyncio
 
+logger = logging.getLogger(__name__)
 
+configure_logging(level=logging.INFO)
 load_dotenv()
 
 
@@ -53,32 +57,38 @@ class BvvD(commands.Bot):
     async def setup_hook(self):
         """дата"""
         await asyncio.to_thread(load_data)
-
+        logger.warning("DATA загружена")
         
         """загрузка когов"""
         await self.load_extension("cogs.YouTube")
         await self.load_extension("cogs.News")
         await self.load_extension("cogs.Checker")
         await self.load_extension("cogs.Datamines")
+        logger.warning("КОГИ загружены")
 
 
         """подгруз обьектов"""
         self.add_dynamic_items(DescriptionButton)
         await asyncio.to_thread(start_client)
+        logger.warning("ОБЬЕКТЫ загружены")
 
 
         """синк"""
         guild = discord.Object(id=GUILD_ID)
-
-
         global_synced = await self.tree.sync()
-        print("Global:", [cmd.name for cmd in global_synced])
+        logger.warning(
+            "ГЛОБАЛЬНО засинканы: \n%s",
+            [cmd.name for cmd in global_synced]
+            )
 
 
         self.tree.copy_global_to(guild=guild)
         guild_synced = await self.tree.sync(guild=guild)
         print("Guild:", [cmd.name for cmd in guild_synced])
-
+        logger.warning(
+            "ЛОКАЛЬНО засинканы: \n%s",
+            [cmd.name for cmd in guild_synced]
+            )
 
 
     # ====== выгруз
@@ -112,16 +122,16 @@ bot = BvvD(
 
 @bot.event
 async def on_guild_join(guild: discord.Guild):
-    print(f'Зашел на новый сервер: {guild}')
+    logger.warning("ЗАШЕЛ НА НОВЫЙ СЕРВЕР: %s", guild)
 
 
 
 @bot.event
 async def on_ready():
-    print(f"Logged in as {bot.user}")
-    print(f"{bot.user} | Кол-во серверов: {len(bot.guilds)}")
+    logger.warning("Залогинился как: %s", bot.user)
+    logger.debug("Кол-во серверов: %s", len(bot.guilds))
     for guild in bot.guilds:
-        print(f" - {guild.name} ({guild.id}), участников: {guild.member_count}")
+        logger.debug(" - %s | %s | участников: %s", guild.name, guild.id, guild.member_count)
 
 
 

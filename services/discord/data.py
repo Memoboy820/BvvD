@@ -67,7 +67,7 @@ def remember_news(gid, lang: str, event: dict) -> None:
     remember("news", gid, lang, text)
 
 
-# =============== описание
+# =============== описание новостей
 
 
 async def get_description(kind: str, item_id: str, lang: str) -> str | None:

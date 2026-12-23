@@ -279,9 +279,26 @@ store: dict = {}
 store_lock = threading.Lock() # блокировка потоков чтоб не убить жсон
 
 
+#  ================ параметры ui
 
+USER_COOLDOWN = 15
 
 # ================= прочее
 
 
 INVITE = "https://discord.com/oauth2/authorize?client_id=1532035279165067396&permissions=150528&integration_type=0&scope=bot+applications.commands"
+
+
+# ================ загатовки смс
+def forbidden_owner_text(channel_id: int, guild_name: str, missing_text: str, invite: str) -> str:
+  """отдает шаблон сообщения овнеру сервера при нехватке прав"""
+  return (
+            f":flag_us: I can't send messages in <#{channel_id}> on **{guild_name}**.\n"
+            f"Missing permissions: {missing_text}.\n"
+            f"-# This notice is sent once per bot restart until the issue is fixed.\n"
+            f"-# Use this link to re-add BvvD with all permissions needed: <{invite}>\n\n"
+            f":flag_ru: Я не могу отправлять сообщения в <#{channel_id}> на сервере **{guild_name}**.\n"
+            f"Не хватает прав: {missing_text}.\n"
+            f"-# Это сообщение приходит один раз при каждом перезапуске бота, пока проблема не будет исправлена.\n"
+            f"-# Воспользуйтесь ссылкой, чтобы добавить BvvD со всеми нужными правами: <{invite}>"
+)

@@ -1,6 +1,6 @@
 from discord import app_commands
 import discord
-from config import NO_CHANGES_TEXT, DATAMINE_FOOTER, REQUIRED_PERMS, _notified_channels
+from config import NO_CHANGES_TEXT, DATAMINE_FOOTER, REQUIRED_PERMS, _notified_channels, INVITE, forbidden_owner_text
 import asyncio
 
 from database.news import insert_sql, update_sql_many_news
@@ -61,8 +61,8 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
 
 
 async def broadcast_news(bot, rows, data_by_language):
-
     """фулл рассылка с запоминанием новостей"""
+    
     sem = asyncio.Semaphore(10)
     to_save = {}
     package = []
@@ -225,13 +225,14 @@ async def save_youtube(interaction: discord.Interaction, language: str, role: di
 
 
 async def handle_forbidden(bot, guild_id: int, channel_id: int):
-    invite = "https://discord.com/oauth2/authorize?client_id=1532035279165067396&permissions=150528&integration_type=0&scope=bot+applications.commands"
+    """пишет в личку овнера сервера при нехватке прав в отправке"""
     guild = bot.get_guild(guild_id)
     channel = bot.get_channel(channel_id)
 
     guild_name = guild.name if guild else str(guild_id)
     channel_name = f"#{channel.name}" if channel else str(channel_id)
 
+    # недостоющие права
     missing = []
     if guild and channel:
         perms = channel.permissions_for(guild.me)
@@ -240,6 +241,7 @@ async def handle_forbidden(bot, guild_id: int, channel_id: int):
     missing_text = ", ".join(missing) if missing else "не удалось определить"
     print(f"[SEND] Нет прав: сервер «{guild_name}» ({guild_id}), канал {channel_name}. Не хватает: {missing_text}")
 
+    # защита от спама в личку
     if channel_id in _notified_channels or guild is None:
         return
     _notified_channels.add(channel_id)
@@ -247,16 +249,7 @@ async def handle_forbidden(bot, guild_id: int, channel_id: int):
     try:
         owner = guild.owner or await bot.fetch_user(guild.owner_id)
 
-        await owner.send(
-            f":flag_us: I can't send messages in <#{channel_id}> on **{guild_name}**.\n"
-            f"Missing permissions: {missing_text}.\n"
-            f"-# This notice is sent once per bot restart until the issue is fixed.\n"
-            f"-# Use this link to re-add BvvD with all permissions needed: <{invite}>\n\n"
-            f":flag_ru: Я не могу отправлять сообщения в <#{channel_id}> на сервере **{guild_name}**.\n"
-            f"Не хватает прав: {missing_text}.\n"
-            f"-# Это сообщение приходит один раз при каждом перезапуске бота, пока проблема не будет исправлена.\n"
-            f"-# Воспользуйтесь ссылкой, чтобы добавить BvvD со всеми нужными правами: <{invite}>"
-        )
+        await owner.send(forbidden_owner_text(channel_id, guild_name, missing_text, INVITE))
     except discord.HTTPException:
         pass
 
