@@ -5,7 +5,7 @@ from services.requests.datamines.ai import analyze
 from services.requests.datamines.github import get_latest_commit
 from database.datamines import insert_sql_dtmns, get_channel_ids_dtmns, get_sha_sql_dtmns, get_sql_data_dtmns, update_sha_sql_dtmns, delete_sql_dtmns, init_db
 from services.discord.utils import kd_error, broadcast_datamines
-from services.discord.embeds import success_embed, title_embed, removed_embed, not_set_embed
+from services.discord.embeds import success_embed, removed_embed, not_set_embed
 import discord
 import asyncio
 import httpx
@@ -40,6 +40,7 @@ class DataminesCog(commands.Cog):
         try:
             await asyncio.to_thread(insert_sql_dtmns, interaction=interaction, role_id=role_id)
             await interaction.followup.send(embed=embed, ephemeral=True)
+
         except Exception as e:
             print(f'SetDTMNS: {e}')
             await interaction.followup.send("Не удалось сохранить изменения | Couldn't save the changes", ephemeral=True)

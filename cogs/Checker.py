@@ -6,6 +6,7 @@ import asyncio
 from database.news import get_rowsnw
 from database.youtube import get_rowsyt
 from database.datamines import get_rows_dtmns
+from services.discord.utils import kd_error
 
 
 
@@ -16,6 +17,7 @@ class CheckerCog(commands.Cog):
 # -- настройки сервра
 
     @app_commands.command(name='checksettings', description='Shows which channels and roles are used for YouTube and News pings')
+    @app_commands.checks.cooldown(1, 10, key=lambda interaction: interaction.guild_id)
     async def checksettings(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
         guildid = interaction.guild.id
@@ -89,6 +91,9 @@ class CheckerCog(commands.Cog):
 
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
+
+CheckerCog.checksettings.error(kd_error)
+CheckerCog.info.error(kd_error)
 
 
 async def setup(bot):

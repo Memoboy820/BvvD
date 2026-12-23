@@ -42,7 +42,7 @@ def remember(kind: str, item_id, lang: str, text: str) -> None:
 
     d_data = get_data()
 
-    with store_lock:
+    with store_lock:  # лок мультипотока
         if d_data.get(key) == text:
             return
         

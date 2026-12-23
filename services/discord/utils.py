@@ -18,7 +18,7 @@ from services.discord.data import remember_news, remember_video
 async def kd_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
     if isinstance(error, app_commands.CommandOnCooldown):
         await interaction.response.send_message(
-            "10 second command cooldown",
+            ":flag_us:10 second command cooldown \n:flag_ru:задержка между коммандами в 10 сек",
             ephemeral=True
         )
 
