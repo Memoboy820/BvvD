@@ -131,7 +131,7 @@ async def on_ready():
     logger.warning("Залогинился как: %s", bot.user)
     logger.warning("Кол-во серверов: %s", len(bot.guilds))
     for guild in bot.guilds:
-        logger.debug(" - %s | %s | участников: %s", guild.name, guild.id, guild.member_count)
+        logger.warning(" - %s | %s | участников: %s", guild.name, guild.id, guild.member_count)
 
 
 
