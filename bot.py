@@ -11,6 +11,7 @@ from common.logger import configure_logging
 from database.utils import remove_server_data_allsql
 import logging
 import asyncio
+from database.warnedGuilds import init_WarnedGuilds_db
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +73,9 @@ class BvvD(commands.Bot):
         """подгруз обьектов"""
         self.add_dynamic_items(DescriptionButton)
         await asyncio.to_thread(start_client)
+        await asyncio.to_thread(init_WarnedGuilds_db)
         logger.warning("ОБЬЕКТЫ загружены")
+
 
 
         """синк"""

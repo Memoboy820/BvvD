@@ -10,6 +10,7 @@ from services.requests.news import get_initial_sent_ids, parse_sent_ids, select_
 from database.youtube import insert_sql_yt, update_sql_many_yt
 from services.discord.ui import description_view
 from services.discord.data import remember_news, remember_video
+from database.utils import warn_once
 
 
 
@@ -280,15 +281,14 @@ async def handle_forbidden(bot, guild_id: int, channel_id: int):
     missing_text = ", ".join(missing) if missing else "не удалось определить"
     print(f"[SEND] Нет прав: сервер «{guild_name}» ({guild_id}), канал {channel_name}. Не хватает: {missing_text}")
 
-    # защита от спама в личку
-    if channel_id in _notified_channels or guild is None:
+
+    if guild is None:
         return
-    _notified_channels.add(channel_id)
 
     try:
         owner = guild.owner or await bot.fetch_user(guild.owner_id)
-
-        await owner.send(forbidden_owner_text(channel_id, guild_name, missing_text, INVITE))
+        await warn_once(owner, guild, channel_id, channel_name, missing_text)
+        
     except discord.HTTPException:
         pass
 
