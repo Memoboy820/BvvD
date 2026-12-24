@@ -13,17 +13,19 @@ logger = logging.getLogger(__name__)
 
 async def remove_server_data_allsql(guild):
     """удаляет записи сервера со всех бд"""
-    try:
-        await asyncio.gather(
-            asyncio.to_thread(delete_server_sql_yt, guild.id),
-            asyncio.to_thread(delete_server_sql_news, guild.id),
-            asyncio.to_thread(delete_server_sql_dtmns, guild.id),
-            asyncio.to_thread(remove_warn, guild.id),
-            return_exceptions=True
-        )
-        logging.warning("Бот вышел с сервера: %s, все данные УСПЕШНО стерты", guild.id)
-    except Exception as e:
-        logger.warning("Бот вышел с сервера: %s, но изменения в БД НЕ удалось записать. Ошибка: \n%s", guild.id, e)
+    results = await asyncio.gather(
+        asyncio.to_thread(delete_server_sql_yt, guild.id),
+        asyncio.to_thread(delete_server_sql_news, guild.id),
+        asyncio.to_thread(delete_server_sql_dtmns, guild.id),
+        asyncio.to_thread(remove_warn, guild.id),
+        return_exceptions=True
+    )
+
+    errors = [r for r in results if isinstance(r, Exception)]
+    if errors:
+        logger.warning("Бот вышел с сервера: %s, но часть данных НЕ удалена. Ошибки: %s", guild.id, errors)
+    else:
+        logger.warning("Бот вышел с сервера: %s, все данные УСПЕШНО удалены", guild.id)
 
 
 
