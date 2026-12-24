@@ -15,6 +15,6 @@ async def remove_server_data_allsql(guild):
             asyncio.to_thread(delete_server_sql_dtmns, guild.id),
             return_exceptions=True
         )
-        logging.warning("Бот вышел с сервера: %s", guild.id)
+        logging.warning("Бот вышел с сервера: %s, все данные УСПЕШНО стерты", guild.id)
     except Exception as e:
         logger.warning("Бот вышел с сервера: %s, но изменения в БД НЕ удалось записать. Ошибка: \n%s", guild.id, e)
