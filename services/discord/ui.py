@@ -141,7 +141,8 @@ class DescriptionButton(
         now = time.monotonic()
         uid = interaction.user.id
         if now - _user_last.get(uid, 0) < USER_COOLDOWN:
-            await interaction.followup.send(":flag_ru:Команда на кд, подождите немного \n:flag_us:Command is on cooldown, please wait a bit", ephemeral=True)
+            kd_time_remaining = round(USER_COOLDOWN - (now - _user_last.get(uid, 0)), 1)
+            await interaction.followup.send(f":flag_ru: Команда на кд, подождите {kd_time_remaining} секунд \n:flag_us: Command is on cooldown, please wait {kd_time_remaining} seconds", ephemeral=True)
             return
         _user_last[uid] = now
 
