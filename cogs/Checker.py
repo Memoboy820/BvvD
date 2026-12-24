@@ -7,6 +7,7 @@ from database.news import get_rowsnw
 from database.youtube import get_rowsyt
 from database.datamines import get_rows_dtmns
 from services.discord.utils import kd_error
+from services.discord.utils import role_mention
 
 
 
@@ -20,20 +21,20 @@ class CheckerCog(commands.Cog):
     @app_commands.checks.cooldown(1, 10, key=lambda interaction: interaction.guild_id)
     async def checksettings(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
-        guildid = interaction.guild.id
+        guild_id = interaction.guild.id
 
 
 # -- поиск в бд ютуба
 
-        rowsyt = await asyncio.to_thread(get_rowsyt, guildid)
+        rowsyt = await asyncio.to_thread(get_rowsyt, guild_id)
 
 # -- поиск в бд новостей
 
-        rowsnw = await asyncio.to_thread(get_rowsnw, guildid)
+        rowsnw = await asyncio.to_thread(get_rowsnw, guild_id)
 
 # -- поиск в бд датамайн
 
-        rowsdtmns = await asyncio.to_thread(get_rows_dtmns, guildid)
+        rowsdtmns = await asyncio.to_thread(get_rows_dtmns, guild_id)
 
 # ------------- создание ембеда
 
@@ -48,7 +49,7 @@ class CheckerCog(commands.Cog):
                         languageRu = 'Русскоязычного'
                     else:
                         languageRu = 'Англоязычного'
-                    embed.add_field(name=f'**{language}** YouTube Pings / Пинги **{languageRu}** Ютуба:', value=f"Channel / Канал: <#{channel_id}> \nPing Role / Роль: <@&{role_id}>", inline=False)
+                    embed.add_field(name=f'**{language}** YouTube Pings / Пинги **{languageRu}** Ютуба:', value=f"Channel / Канал: <#{channel_id}> \nPing Role / Роль: {role_mention(role_id, guild_id)}", inline=False)
 
             if rowsnw:
                 for guild_id, channel_id, role_id, language in rowsnw:
@@ -56,11 +57,11 @@ class CheckerCog(commands.Cog):
                         languageRu = 'Русских'
                     else:
                         languageRu = 'Английских'
-                    embed.add_field(name=f'**{language}** News Pings / Пинги **{languageRu}** Новостей:', value=f"Channel / Канал: <#{channel_id}> \nPing Role / Роль: <@&{role_id}>", inline=False)
+                    embed.add_field(name=f'**{language}** News Pings / Пинги **{languageRu}** Новостей:', value=f"Channel / Канал: <#{channel_id}> \nPing Role / Роль: {role_mention(role_id, guild_id)}", inline=False)
             
             if rowsdtmns:
                 for guild_id, channel_id, role_id in rowsdtmns:
-                    embed.add_field(name=f'Datamines Pings / Пинги по изменениям в файлах:', value=f"Channel / Канал: <#{channel_id}> \nPing Role / Роль: <@&{role_id}>", inline=False)
+                    embed.add_field(name=f'Datamines Pings / Пинги по изменениям в файлах:', value=f"Channel / Канал: <#{channel_id}> \nPing Role / Роль: {role_mention(role_id, guild_id)}", inline=False)
 
         else:
             embed = discord.Embed(

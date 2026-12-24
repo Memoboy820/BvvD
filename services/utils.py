@@ -59,3 +59,4 @@ def split_text(text: str, limit: int = 1900) -> list[str]:
         parts.append(current)
 
     return parts
+

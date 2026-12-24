@@ -2,10 +2,10 @@ import asyncio
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
-
+from config import SAVE_ERROR_TEXT
 from database.news import delete_sql, get_channel_ids_sql, get_all_data, init_db
 from services.discord.utils import kd_error, broadcast_news, save_news
-from services.discord.embeds import removed_embed, not_set_embed, SAVE_ERROR_TEXT
+from services.discord.embeds import removed_embed, not_set_embed
 from services.discord.ui import create_language_view
 
 
@@ -26,7 +26,7 @@ class NewsCog(commands.Cog):
 
     @app_commands.command(name='setnewspings', description='Sets channel for WT news')
     @app_commands.checks.cooldown(1, 10, key=lambda interaction: interaction.guild_id)
-    async def setnews(self, interaction: discord.Interaction, role: discord.Role):
+    async def setnews(self, interaction: discord.Interaction, role: discord.Role | None = None):
         await interaction.response.defer(ephemeral=True)
 
 

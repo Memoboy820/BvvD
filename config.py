@@ -5,6 +5,14 @@ from pathlib import Path
 load_dotenv()
 
 
+SAVE_ERROR_TEXT = "Не удалось сохранить изменения | Couldn't save the changes"
+SECTION_RU = {
+    "YouTube": "Ютуб",
+    "News": "Новости",
+    "Datamines": "Датамайны",
+    "Russian": "Русские",
+    "English": "Английские",
+}
 
 
 # ========================== YT

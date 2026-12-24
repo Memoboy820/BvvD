@@ -80,6 +80,14 @@ def delete_sql_dtmns(interaction: discord.Interaction):
         """, (interaction.channel.id,))
 
 
+def delete_server_sql_dtmns(guild_id: int):
+    with connect() as conn, conn, closing(conn.cursor()) as cursor:
+        cursor.execute("""
+            DELETE FROM datamines_settings
+            WHERE guild_id = ?;
+        """, (guild_id,))
+
+
 
 
 

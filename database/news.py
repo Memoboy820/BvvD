@@ -115,6 +115,16 @@ def delete_sql(interaction: discord.Interaction):
             WHERE channel_id = ?;
         """, (interaction.channel.id,))
 
+
+def delete_server_sql_news(guild_id: int):
+    with connect() as conn, conn, closing(conn.cursor()) as cursor:
+        cursor.execute("""
+            DELETE FROM news_settings
+            WHERE guild_id = ?;
+        """, (guild_id,))
+
+
+
 def update_sql_many_news(package: list[tuple[str, int, str, list[str]]]):
     try:
         with connect() as conn, conn, closing(conn.cursor()) as cursor:

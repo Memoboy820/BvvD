@@ -1,40 +1,41 @@
 import discord
 import json
 from services.utils import bbcode_to_discord 
-from config import AUTHOR_NAMES
+from config import AUTHOR_NAMES, SECTION_RU
 
+# =============== локальные переменные конфиги которыу нужны только здесь
 
 COLOR = 0xFFFFFF
-SAVE_ERROR_TEXT = "Не удалось сохранить изменения | Couldn't save the changes"
 
 # ================ общее
 
-def success_embed(text: str, title: str = "Done!") -> discord.Embed:
-    embed = discord.Embed(color=COLOR)
-    embed.add_field(name=title, value=text)
-    return embed
 
-
-def title_embed(title: str) -> discord.Embed:
-    return discord.Embed(title=title, color=COLOR)
+def title_embed(description: str, title: str) -> discord.Embed:
+    return discord.Embed(title=title, description=description, color=COLOR)
 
 
 def removed_embed(section: str, channel_id: int) -> discord.Embed:
-    return title_embed(f'**Removed all** {section} pings from <#{channel_id}>')
+    section_ru = SECTION_RU.get(section, section)
+    return title_embed(
+        f':flag_us: **Removed all** {section} pings from <#{channel_id}>\n'
+        f':flag_ru: **Убрал все** {section_ru} пинги с <#{channel_id}>',
+        title="Success! | Успешно!"
+        )
 
 
 def not_set_embed(section: str) -> discord.Embed:
-    return title_embed(f'This channel is **not** set for any **{section}** pings')
+    section_ru = SECTION_RU.get(section, section)
+    return title_embed(
+        f':flag_us: This channel is **not** set for any **{section}** pings\n'
+        f':flag_ru: В данном канале **не** заданы пинги на **{section_ru}**',
+        title="Oops | Упс"
+        )
 
 
-def success_embed(text: str, title: str = "Done!") -> discord.Embed:
+def success_embed(text: str, title: str = "Done! | Готово!") -> discord.Embed:
     embed = discord.Embed(color=COLOR)
     embed.add_field(name=title, value=text)
     return embed
-
-
-def title_embed(title: str) -> discord.Embed:
-    return discord.Embed(title=title, color=COLOR)
 
 
 

@@ -4,7 +4,7 @@ from discord.ext import commands, tasks
 from services.requests.datamines.ai import analyze
 from services.requests.datamines.github import get_latest_commit
 from database.datamines import insert_sql_dtmns, get_channel_ids_dtmns, get_sha_sql_dtmns, get_sql_data_dtmns, update_sha_sql_dtmns, delete_sql_dtmns, init_db
-from services.discord.utils import kd_error, broadcast_datamines
+from services.discord.utils import kd_error, broadcast_datamines, save_datamines
 from services.discord.embeds import success_embed, removed_embed, not_set_embed
 import discord
 import asyncio
@@ -30,16 +30,11 @@ class DataminesCog(commands.Cog):
 
     @app_commands.command(name='setdataminespings', description="Sets pings for changes in game's files")
     @app_commands.checks.cooldown(1, 10, key=lambda interaction: interaction.guild_id)
-    async def setdataminepings(self, interaction: discord.Interaction, role: discord.Role):
+    async def setdataminepings(self, interaction: discord.Interaction, role: discord.Role | None = None):
         await interaction.response.defer(ephemeral=True)
-        role_id = role.id
-        embed = success_embed(
-            f"{interaction.channel.mention} is now **set** for WarThunder datamines, and will ping members on changes in game's files with {role.mention} role"
-        )
 
         try:
-            await asyncio.to_thread(insert_sql_dtmns, interaction=interaction, role_id=role_id)
-            await interaction.followup.send(embed=embed, ephemeral=True)
+            await save_datamines(interaction, role)
 
         except Exception as e:
             print(f'SetDTMNS: {e}')

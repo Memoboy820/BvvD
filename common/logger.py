@@ -1,6 +1,6 @@
 import logging
 
-def configure_logging(level=logging.INFO):
+def configure_logging(level=logging.WARNING):
     logging.basicConfig(
         level=level,
         format=r"[%(asctime)s] | %(levelname)-8s | %(name)s:%(lineno)d — %(message)s",

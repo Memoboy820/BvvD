@@ -1,10 +1,11 @@
 from discord import app_commands
 import discord
-from config import NO_CHANGES_TEXT, DATAMINE_FOOTER, REQUIRED_PERMS, _notified_channels, INVITE, forbidden_owner_text
+from config import NO_CHANGES_TEXT, DATAMINE_FOOTER, REQUIRED_PERMS, _notified_channels, INVITE, forbidden_owner_text, SAVE_ERROR_TEXT, SECTION_RU
 import asyncio
 
 from database.news import insert_sql, update_sql_many_news
-from services.discord.embeds import SAVE_ERROR_TEXT, build_news_embed, success_embed, build_youtube_embed
+from database.datamines import insert_sql_dtmns
+from services.discord.embeds import build_news_embed, success_embed, build_youtube_embed
 from services.requests.news import get_initial_sent_ids, parse_sent_ids, select_event
 from database.youtube import insert_sql_yt, update_sql_many_yt
 from services.discord.ui import description_view
@@ -13,20 +14,32 @@ from services.discord.data import remember_news, remember_video
 
 
 
-# ========== общее
+# =============================== общее
 
 async def kd_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
     if isinstance(error, app_commands.CommandOnCooldown):
         await interaction.response.send_message(
-            ":flag_us:10 second command cooldown \n:flag_ru:задержка между коммандами в 10 сек",
+            ":flag_us: 10 second command cooldown \n:flag_ru: задержка между коммандами в 10 сек",
             ephemeral=True
         )
 
 
-def role_mention(role_id: int, guild_id: int) -> str:
-    return "@everyone" if role_id == guild_id else f"<@&{role_id}>"
+def role_mention(role_id: int, guild_id: int) -> str | None:
+    """если записано как евери отдаст буквально @everyone, если роль, то формат <@&123>, если нет роли (айди 0 | заглушка чтоб бд не мигрировать) - нон"""
+    if not role_id:
+        return None 
+    if role_id == guild_id:
+        return "@everyone"
+    return f"<@&{role_id}>"
 
-# ========== датамины
+
+def role_to_id(role: discord.Role | None) -> int:
+    """идет на вход в бд, конвертация из названия в айди, если евери"""
+    return role.id if role else 0
+
+    
+
+# ============================== датамины
 
 
 async def broadcast_datamines(bot, rows, message, ai_text_list):
@@ -39,10 +52,13 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
 
             if channel is None:
                 return
+
+            role_mention_str = role_mention(role_id, guild_id)
+            has_changes: bool = NO_CHANGES_TEXT not in ai_text_list
             
             try:
-                if NO_CHANGES_TEXT not in ai_text_list:
-                    await channel.send(content=role_mention(role_id, guild_id))
+                if has_changes and role_mention_str:
+                    await channel.send(content=role_mention_str)
                 await channel.send(content=f'# {message}:')
                 for text in ai_text_list:
                     await channel.send(content=f"{text[:1950]}")
@@ -57,7 +73,27 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
     await asyncio.gather(*(send_one(*row) for row in rows))
 
 
-# ======== ньюсы
+async def save_datamines(interaction: discord.Interaction, role: discord.Role | None):
+    try:
+        await asyncio.to_thread(
+            insert_sql_dtmns,
+            interaction=interaction,
+            role_id=role_to_id(role)
+        )
+
+        embed = success_embed(
+            f":flag_us: {interaction.channel.mention} - WarThunder datamines - {role.mention if role else "No Pings"}\n"
+            f":flag_ru: {interaction.channel.mention} - Датамайны WarThunder - {role.mention if role else "Без Пингов"}"
+        )
+
+        await interaction.followup.send(embed=embed, ephemeral=True)
+
+    except Exception as e:
+        print(f'SetDTMNSpings: {e}')
+        await interaction.followup.send(SAVE_ERROR_TEXT, ephemeral=True)
+
+
+# ========================================= ньюсы
 
 
 async def broadcast_news(bot, rows, data_by_language):
@@ -117,23 +153,25 @@ async def broadcast_news(bot, rows, data_by_language):
 
 
 
-async def save_news(interaction: discord.Interaction, language: str, role: discord.Role):
+async def save_news(interaction: discord.Interaction, language: str, role: discord.Role | None):
     try:
         sent_ids = await get_initial_sent_ids(language)
         if sent_ids is None:
+            await interaction.followup.send(SAVE_ERROR_TEXT, ephemeral=True)
             return
 
         await asyncio.to_thread(
             insert_sql,
             guild_id=interaction.guild.id,
             channel_id=interaction.channel.id,
-            role_id=role.id,
+            role_id=role_to_id(role),
             language=language,
             sent_ids=sent_ids
         )
 
         embed = success_embed(
-            f'{interaction.channel.mention} is now **set** for **{language}** WarThunder News, and will ping members with {role.mention} role'
+            f":flag_us: {interaction.channel.mention} - {language} WarThunder News - {role.mention if role else "No Pings"}\n"
+            f":flag_ru: {interaction.channel.mention} - {SECTION_RU.get(language, language)} Новости WarThunder - {role.mention if role else "Без Пингов"}"
         )
         await interaction.followup.send(embed=embed, ephemeral=True)
 
@@ -199,18 +237,19 @@ async def broadcast_youtube(bot, rows, data_by_language):
 
 
 
-async def save_youtube(interaction: discord.Interaction, language: str, role: discord.Role):
+async def save_youtube(interaction: discord.Interaction, language: str, role: discord.Role | None):
     try:
         await asyncio.to_thread(
             insert_sql_yt,
             guild_id=interaction.guild.id,
             channel_id=interaction.channel.id,
             language=language,
-            role_id=role.id
+            role_id=role_to_id(role)
         )
 
         embed = success_embed(
-            f'{interaction.channel.mention} is now **set** for **{language}** WarThunder YouTube, and will ping members with {role.mention} role'
+            f":flag_us: {interaction.channel.mention} - {language} WarThunder YouTube - {role.mention if role else "No Pings"}\n"
+            f":flag_ru: {interaction.channel.mention} - {SECTION_RU.get(language, language)} Ютуб Видео WarThunder - {role.mention if role else "Без Пингов"}"
         )
         await interaction.followup.send(embed=embed, ephemeral=True)
 
@@ -263,3 +302,20 @@ async def handle_forbidden(bot, guild_id: int, channel_id: int):
 
 
 # ============================== Описание роликов
+
+# ============================= прочее
+
+def get_guilds_info(bot) -> str:
+    """собирает красиво сервера на которых"""
+    log = ""
+    guilds = bot.guilds
+    for guild in guilds:
+        log += f"{guild.name} | УЧ: {guild.member_count} | id: {guild.id} \n"
+    return log
+
+
+
+
+
+
+

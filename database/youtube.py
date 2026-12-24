@@ -93,14 +93,22 @@ def get_channel_ids_yt(interaction):
 
 
 
-
-
 def delete_sql_yt(interaction):
     with connect() as conn, conn, closing(conn.cursor()) as cursor:
         cursor.execute("""
             DELETE FROM youtube_settings
             WHERE guild_id = ? AND channel_id = ?
         """, (interaction.guild.id, interaction.channel.id))
+
+
+
+def delete_server_sql_yt(guild_id):
+    with connect() as conn, conn, closing(conn.cursor()) as cursor:
+        cursor.execute("""
+            DELETE FROM youtube_settings
+            WHERE guild_id = ? 
+        """, (guild_id,))
+
 
 
 def update_sql_many_yt(package: list[tuple[str, int, str]]):

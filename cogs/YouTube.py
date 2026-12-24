@@ -5,7 +5,8 @@ from discord.ext import commands, tasks
 from database.youtube import init_db, get_all_info_yt, get_channel_ids_yt, delete_sql_yt
 from services.requests.youtube import get_youtube_data
 from services.discord.utils import kd_error, broadcast_youtube, save_youtube
-from services.discord.embeds import removed_embed, not_set_embed, SAVE_ERROR_TEXT
+from services.discord.embeds import removed_embed, not_set_embed
+from config import SAVE_ERROR_TEXT
 from services.discord.ui import create_language_view
 
 
@@ -25,7 +26,7 @@ class YouTubeCog(commands.Cog):
 
     @app_commands.command(name='setyoutubepings', description="Bot will make pings on new WT videos in the channel you've written this command")
     @app_commands.checks.cooldown(1, 10, key=lambda interaction: interaction.guild_id)
-    async def setyoutubepings(self, interaction: discord.Interaction, role: discord.Role):
+    async def setyoutubepings(self, interaction: discord.Interaction, role: discord.Role | None = None):
         await interaction.response.defer(ephemeral=True)
         
         async def on_select(interaction: discord.Interaction, language: str):

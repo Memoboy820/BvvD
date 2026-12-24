@@ -2,11 +2,13 @@ import os
 import discord
 from discord import app_commands
 from discord.ext import commands
+from services.discord.utils import get_guilds_info
 from dotenv import load_dotenv
 from services.requests.client import start_client, close_client
 from services.discord.ui import DescriptionButton
 from services.discord.data import load_data
 from common.logger import configure_logging
+from database.utils import remove_server_data_allsql
 import logging
 import asyncio
 
@@ -84,7 +86,6 @@ class BvvD(commands.Bot):
 
         self.tree.copy_global_to(guild=guild)
         guild_synced = await self.tree.sync(guild=guild)
-        print("Guild:", [cmd.name for cmd in guild_synced])
         logger.warning(
             "ЛОКАЛЬНО засинканы: \n%s",
             [cmd.name for cmd in guild_synced]
@@ -129,9 +130,12 @@ async def on_guild_join(guild: discord.Guild):
 @bot.event
 async def on_ready():
     logger.warning("Залогинился как: %s", bot.user)
-    logger.debug("Кол-во серверов: %s", len(bot.guilds))
-    for guild in bot.guilds:
-        logger.debug(" - %s | %s | участников: %s", guild.name, guild.id, guild.member_count)
+    logger.warning("Кол-во серверов: %s", len(bot.guilds))
+    logger.warning("Список серверов: \n%s", get_guilds_info(bot))
+
+@bot.event
+async def on_guild_remove(guild):
+    await remove_server_data_allsql(guild)
 
 
 

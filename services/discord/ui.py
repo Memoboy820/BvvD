@@ -62,7 +62,12 @@ def create_language_view(role: discord.Role, on_select) -> discord.ui.View:
         create_button(language, language_callback, language=language)
         for language in ("Russian", "English")
     ]
-    return create_view(buttons, role=role.mention, role_id=role.id, on_select=on_select)
+    return create_view(
+        buttons,
+        role=role.mention if role else None,
+        role_id=role.id if role else 0,
+        on_select=on_select,
+    )
 
 
 
@@ -136,7 +141,7 @@ class DescriptionButton(
         now = time.monotonic()
         uid = interaction.user.id
         if now - _user_last.get(uid, 0) < USER_COOLDOWN:
-            await interaction.followup.send(":flag_ru:Подождите немного \n:flag_us:Please wait a bit", ephemeral=True)
+            await interaction.followup.send(":flag_ru:Команда на кд, подождите немного \n:flag_us:Command is on cooldown, please wait a bit", ephemeral=True)
             return
         _user_last[uid] = now
 
