@@ -38,8 +38,11 @@ async def warn_once(owner: discord.User | discord.Member, guild, channel_id: int
 
 
     await asyncio.to_thread(insert_warn, guild.id)
-    await owner.send(forbidden_owner_text(channel_id, guild_name, missing_text, INVITE))
-    logger.warning(
-        f"[SEND] Предупреждение владельцу: сервер «{guild_name}» ({guild.id}), "
-        f"канал {channel_name}. Не хватает: {missing_text}"
-    )
+    try:
+        await owner.send(forbidden_owner_text(channel_id, guild_name, missing_text, INVITE))
+        logger.warning(
+            f"[SEND] Предупреждение владельцу: сервер «{guild_name}» ({guild.id}), "
+            f"канал {channel_name}. Не хватает: {missing_text}"
+        )
+    except discord.HTTPException as e:
+        logger.warning("Не удалось написать владельцу сервера %s: %s", guild.id, e)
