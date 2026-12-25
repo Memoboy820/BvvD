@@ -88,9 +88,10 @@ GITHUB_HEADERS = {
 NO_CHANGES_TEXT = "No player-relevant datamine changes detected."
 
 DATAMINE_FOOTER = (
-    "**Data sourced from gszabi99's War Thunder Datamine repository** \n"
-    "*📍Provided by BvvD bot*"
+    "**Data sourced from [gszabi99's War Thunder Datamine repository](<https://github.com/gszabi99/War-Thunder-Datamine>)**\n"
+    "*📍[Provided by BvvD bot](<https://discord.com/oauth2/authorize?client_id=1532035279165067396&permissions=150528&integration_type=0&scope=bot+applications.commands>)*"
 )
+
 
 AI_API_KEY = os.getenv("AI_API_KEY")
 
