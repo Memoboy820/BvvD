@@ -40,7 +40,7 @@ def remember(kind: str, item_id, lang: str, text: str) -> None:
     
     key = store_key(kind, item_id, lang)
 
-    d_data = get_data()
+    d_data = get_data() 
 
     with store_lock:  # лок мультипотока
         if d_data.get(key) == text:
@@ -55,11 +55,12 @@ def remember(kind: str, item_id, lang: str, text: str) -> None:
         tmp = STORE_PATH.with_suffix(".tmp")
         tmp.write_text(json.dumps(d_data, ensure_ascii=False), encoding="utf-8")
         tmp.replace(STORE_PATH)
+        desc_cache[(kind, str(item_id), lang)] = (time.time(), text)
 
 
-def remember_video(video: dict) -> None:
+def remember_video(video: dict, lang: str) -> None:
     """сохраняет описание ютуб видео"""
-    remember("yt", video.get("video_id"), "", video.get("description") or "")
+    remember("yt", video.get("video_id"), lang, video.get("description") or "")
 
 def remember_news(gid, lang: str, event: dict) -> None:
     """сохраняет описание новости"""
@@ -115,7 +116,7 @@ async def get_description(kind: str, item_id: str, lang: str) -> str | None:
         for code in (lang, "Russian" if lang == "English" else "English"):
             v = (yt_data or {}).get(code)
             if isinstance(v, dict) and str(v.get("video_id")) == str(item_id):
-                await asyncio.to_thread(remember_video, v)
+                await asyncio.to_thread(remember_video, v, lang)
                 text = v.get("description")
                 break
 

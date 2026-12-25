@@ -211,7 +211,7 @@ async def broadcast_youtube(bot, rows, data_by_language):
                     view=description_view('yt', video["video_id"], language)
                 )
 
-                to_save[video["video_id"]] = video
+                to_save[(video["video_id"], language)] = video
                 package.append((video["video_id"], guild_id, language))
 
             except discord.Forbidden:
@@ -228,11 +228,11 @@ async def broadcast_youtube(bot, rows, data_by_language):
             package=package
         )
 
-    for video_id, video in to_save.items():
+    for (video_id, lang), video in to_save.items():
         try:
-            await asyncio.to_thread(remember_video, video)
+            await asyncio.to_thread(remember_video, video, lang)
         except Exception as e:
-            print(f"[SAVE] video={video_id} error={type(e).__name__}: {e}")
+            print(f"[SAVE] video={video_id} language={lang} error={type(e).__name__}: {e}")
 
 
 
