@@ -62,7 +62,7 @@ async def broadcast_datamines(bot, rows, message, ai_text_list):
                     await channel.send(content=role_mention_str)
                 await channel.send(content=f'# {message}:')
                 for text in ai_text_list:
-                    await channel.send(content=f"{text[:1950]}")
+                    await channel.send(content=f"```diff\n{text[:1950].replace('```', '')}\n```")
                 await channel.send(content=DATAMINE_FOOTER)
 
             except discord.Forbidden:
