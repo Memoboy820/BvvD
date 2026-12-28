@@ -384,4 +384,9 @@ EVENTS_PROMPT = """You extract War Thunder events from one news post.
                     - One promotion is one event. Do not add stages inside an event.
                     - Skip events from the known list.
                     - If there are no new events, return an empty list.
+
+                    Output:
+                    title_ru is the title in Russian, title_en is the title in English.
+                    Return a JSON list with exactly these keys:
+                    [{"title_ru": "", "title_en": "", "starts_at": "", "ends_at": "", "quote": ""}]
 """
