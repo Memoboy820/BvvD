@@ -67,6 +67,8 @@ AUTHOR_NAMES = {
     'English': 'War Thunder News',
 }
 
+NEWS_FILE = Path("data/news_en.json")
+
 # == парсинг
 
 STEAM_IMG = 'https://clan.akamai.steamstatic.com/images'
@@ -366,3 +368,20 @@ def forbidden_owner_text(channel_id: int, guild_name: str, missing_text: str, in
             f"-# Это сообщение приходит один раз при каждом перезапуске бота, пока проблема не будет исправлена.\n"
             f"-# Воспользуйтесь ссылкой, чтобы добавить BvvD со всеми нужными правами: <{invite}>"
 )
+
+
+
+# ==================================== ивенты
+
+EVENTS_PROMPT = """You extract War Thunder events from one news post.
+                    An event is a sale, discount, bonus, in-game event or contest that has an end date in GMT.
+
+                    Rules:
+                    - Use only dates written in the text, never guess.
+                    - The text has no year, take it from the publication date.
+                    - starts_at and ends_at format: YYYY-MM-DD HH:MM (GMT). starts_at is null if there is no start date.
+                    - quote: copy exactly, without changes, the fragment of the text that contains these dates.
+                    - One promotion is one event. Do not add stages inside an event.
+                    - Skip events from the known list.
+                    - If there are no new events, return an empty list.
+"""

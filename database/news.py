@@ -137,3 +137,14 @@ def update_sql_many_news(package: list[tuple[str, int, str, list[str]]]):
                 """, (current_news_id, json.dumps(new_ids), channel_id, language))
     except Exception as e:
         print(f"[PCKG SQL NEWS] - не удалось сохранить: {e}")
+
+
+def get_languages(guild_id):
+    with connect() as conn, conn, closing(conn.cursor()) as cursor:
+        cursor.execute("""
+            SELECT DISTINCT language
+            FROM news_settings
+            WHERE guild_id = ?
+            ORDER BY language DESC
+        """, (guild_id,))
+        return [row[0] for row in cursor.fetchall()] or ["English"]

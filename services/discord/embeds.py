@@ -1,5 +1,9 @@
+import time
+
 import discord
 import json
+from database.events import get_active_events
+from database.news import get_languages
 from services.utils import bbcode_to_discord 
 from config import AUTHOR_NAMES, SECTION_RU
 
@@ -89,3 +93,60 @@ def build_youtube_embed(video):
 
 def youtube_description(video) -> str:
     return video.get("description") or ""
+
+
+# ===================== ивенты
+
+def build_events_embed(language, events):
+    """универсальный билдер ембеда с ивентами для любого языка"""
+    russian = language == "Russian"
+
+    embed = discord.Embed(
+        title="Акции и события War Thunder" if russian else "War Thunder sales and events",
+        color=COLOR,
+    )
+
+    if not events:
+        embed.description = "Нет активных и приближающихся акций и событий" if russian else "No active or upcoming sales and events"
+        return embed
+
+
+    now = time.time()
+    current = []
+    upcoming = []
+
+
+
+    for title_ru, title_en, starts_at, ends_at, url in events:
+        title = title_ru if russian else title_en
+        name = f"**[{title[:80]}]({url})**"
+
+        if starts_at and starts_at > now:
+            start = "Начнётся" if russian else "Starts"
+            end = "До" if russian else "Until"
+            upcoming.append(f"{name}\n{start} <t:{starts_at}:R> · <t:{starts_at}:f>\n{end} <t:{ends_at}:f>")
+        else:
+            end = "Закончится" if russian else "Ends"
+            current.append(f"{name}\n{end} <t:{ends_at}:R> · <t:{ends_at}:f>")
+
+    empty = "Пока нет" if russian else "Nothing yet"
+
+    embed.add_field(
+        name="Сейчас идут" if russian else "Active now",
+        value="\n\n".join(current[:4]) or empty,
+        inline=False,
+    )
+    embed.add_field(
+        name="Скоро начнутся" if russian else "Coming soon",
+        value="\n\n".join(upcoming[:4]) or empty,
+        inline=False,
+    )
+
+    return embed
+
+
+def build_events_embeds(guild_id):
+    events = get_active_events()
+    embeds = [build_events_embed(language, events) for language in get_languages(guild_id)]
+    embeds[-1].set_image(url="https://cdn.akamai.steamstatic.com/steam/apps/236390/header.jpg")
+    return embeds

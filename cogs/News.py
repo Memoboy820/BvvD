@@ -1,5 +1,6 @@
 import asyncio
 import discord
+import logging
 from discord import app_commands
 from discord.ext import commands, tasks
 from config import SAVE_ERROR_TEXT
@@ -7,7 +8,8 @@ from database.news import delete_sql, get_channel_ids_sql, get_all_data, init_db
 from services.discord.utils import kd_error, broadcast_news, save_news
 from services.discord.embeds import removed_embed, not_set_embed
 from services.discord.ui import create_language_view
-
+from services.discord.data import save_news_for_events
+logger = logging.getLogger(__name__)
 
 
 class NewsCog(commands.Cog):
@@ -77,12 +79,17 @@ class NewsCog(commands.Cog):
         try:
             rows, data = await get_all_data()
             data_rus, data_eng = data
-        except Exception as e:
-            print(f"[NWS] Получение данных: {e}")
+        except Exception:
+            logger.exception(f"Получение данных")
             return
 
         data_by_language = {'Russian': data_rus, 'English': data_eng}
         await broadcast_news(self.bot, rows, data_by_language)
+
+        try:
+            await save_news_for_events(data_eng)
+        except Exception:
+            logger.exception(f"Не удалось сохранить новости для events")
 
 
 

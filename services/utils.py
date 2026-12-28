@@ -1,5 +1,5 @@
 import re
-
+from datetime import datetime, timezone
 
 
 
@@ -60,3 +60,28 @@ def split_text(text: str, limit: int = 1900) -> list[str]:
 
     return parts
 
+# ==================== время
+
+def to_unix(date):
+    """перевод даты в уникс"""
+    dt = datetime.strptime(date, "%Y-%m-%d %H:%M")
+    return int(dt.replace(tzinfo=timezone.utc).timestamp())
+
+
+def from_unix(timestamp):
+    """перевод даты из уникса"""
+    return datetime.fromtimestamp(timestamp, timezone.utc)
+
+
+def is_valid(event, text, news_date) -> bool:
+    """берет quote прикрепленного иишкой и проверяет на достоверность ответа"""
+    quote = " ".join(event["quote"].split())
+    end_day = str(from_unix(event["ends_at"]).day)
+    start = max(event["starts_at"] or news_date, news_date)
+
+    return (
+        quote in " ".join(text.split())
+        and "GMT" in quote
+        and end_day in re.findall(r"\d+", quote)
+        and start < event["ends_at"] <= news_date + 180 * 86400
+    )

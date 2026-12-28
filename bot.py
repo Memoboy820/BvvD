@@ -67,6 +67,7 @@ class BvvD(commands.Bot):
         await self.load_extension("cogs.News")
         await self.load_extension("cogs.Checker")
         await self.load_extension("cogs.Datamines")
+        await self.load_extension("cogs.Events")
         logger.warning("КОГИ загружены")
 
 

@@ -4,7 +4,7 @@
 import asyncio
 import json
 import time
-from config import STORE_LIMIT, STORE_PATH, store_lock, desc_cache, DESC_TTL, LANG_INDEX
+from config import STORE_LIMIT, STORE_PATH, store_lock, desc_cache, DESC_TTL, LANG_INDEX, NEWS_FILE
 from services.requests.news import get_data_news, news_text_format
 from services.requests.youtube import get_youtube_data
 
@@ -125,3 +125,25 @@ async def get_description(kind: str, item_id: str, lang: str) -> str | None:
 
     desc_cache[key] = (time.time(), text)
     return text
+
+
+
+# ============================= ивент дата
+
+
+
+def write_last_news(data):
+    """запись последних 5 новостей в память"""
+    NEWS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = NEWS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(NEWS_FILE)
+
+
+async def save_news_for_events(data_eng):
+    """чек ответа и запись через поток"""
+    if not data_eng or not data_eng.get("events"):
+        return
+    await asyncio.to_thread(write_last_news, data_eng)
+
+
