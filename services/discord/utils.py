@@ -279,7 +279,7 @@ async def handle_forbidden(bot, guild_id: int, channel_id: int):
         missing = [name for attr, name in REQUIRED_PERMS.items() if not getattr(perms, attr)]
 
     missing_text = ", ".join(missing) if missing else "не удалось определить"
-    print(f"[SEND] Нет прав: сервер «{guild_name}» ({guild_id}), канал {channel_name}. Не хватает: {missing_text}")
+
 
 
     if guild is None:
