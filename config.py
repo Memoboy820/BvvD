@@ -54,8 +54,8 @@ YOUTUBE_URLS = {
 # ================================== NEWS
 
 NEWS_URL = "https://store.steampowered.com/events/ajaxgetadjacentpartnerevents"
-RUS_URL_NEWS = "https://store.steampowered.com/events/ajaxgetadjacentpartnerevents/?appid=236390&lang_list=8&count_before=0&count_after=5"
-ENG_URL_NEWS = "https://store.steampowered.com/events/ajaxgetadjacentpartnerevents/?appid=236390&lang_list=0&count_before=0&count_after=5"
+RUS_URL_NEWS = "https://store.steampowered.com/events/ajaxgetadjacentpartnerevents/?appid=236390&lang_list=8&count_before=0&count_after=15"
+ENG_URL_NEWS = "https://store.steampowered.com/events/ajaxgetadjacentpartnerevents/?appid=236390&lang_list=0&count_before=0&count_after=15"
 
 NEWS_URLS = {
     'Russian': RUS_URL_NEWS,

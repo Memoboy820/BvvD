@@ -12,7 +12,7 @@ async def request(lang_list: int):
     try:
         response = await get_client().get(
             NEWS_URL,
-            params={"appid": 236390, "lang_list": lang_list, "count_before": 0, "count_after": 5},
+            params={"appid": 236390, "lang_list": lang_list, "count_before": 0, "count_after": 15},
             timeout=10
         )
         response.raise_for_status()
@@ -40,7 +40,7 @@ async def get_initial_sent_ids(language):
     d_data = response.json()
 
     events_sorted = sorted(
-        d_data["events"][:5],
+        d_data["events"][:15],
         key=lambda event: event.get("announcement_body", {}).get("posttime", 0),
         reverse=True
     )
@@ -51,7 +51,7 @@ async def get_initial_sent_ids(language):
 
 
 def select_event(d_data, sent_ids):
-    for event in d_data["events"][:5]:
+    for event in d_data["events"][:15]:
         if str(event["gid"]) not in sent_ids:
             return event
     return None
