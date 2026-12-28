@@ -73,7 +73,7 @@ async def get_all_data():
 
 def update_sql(current_news_id, channel_id, language, sent_ids):
     sent_ids.append(current_news_id)
-    sent_ids = list(dict.fromkeys(sent_ids))[-50:]
+    sent_ids = list(dict.fromkeys(sent_ids))[-20:]
 
 
     with connect() as conn, conn, closing(conn.cursor()) as cursor:

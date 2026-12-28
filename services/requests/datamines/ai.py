@@ -73,13 +73,16 @@ async def analyze_for_events(text, news_date, known):
 
     events = []
     for event in items:
-        event["starts_at"] = to_unix(event["starts_at"]) if event["starts_at"] else None
-        event["ends_at"] = to_unix(event["ends_at"])
+        try:
+            event["starts_at"] = to_unix(event["starts_at"]) if event["starts_at"] else None
+            event["ends_at"] = to_unix(event["ends_at"])
 
-        if is_valid(event, text, news_date):
-            events.append(event)
-        else:
-            logger.warning("Событие не прошло проверку: %s", event)
+            if is_valid(event, text, news_date):
+                events.append(event)
+            else:
+                logger.warning("Событие не прошло проверку: %s", event)
+        except (KeyError, TypeError, ValueError):
+            logger.warning("ИИ вернул неверный формат: %s", event)
 
     logger.info(f"найдено событий: {len(events)}")
 
