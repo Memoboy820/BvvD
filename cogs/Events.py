@@ -63,6 +63,7 @@ class EventsCog(commands.Cog):
             known = [row for row in get_events_data() if row[4] > time.time()]
 
             found = await analyze_for_events(news_text_format(event), news_date, known)
+            logger.info(f"gid={gid}, найдено событий: {len(found)}")
 
             for item in found:
                 await asyncio.to_thread(add_event_data, item["title_ru"], item["title_en"], item["starts_at"],

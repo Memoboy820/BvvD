@@ -84,6 +84,5 @@ async def analyze_for_events(text, news_date, known):
         except (KeyError, TypeError, ValueError):
             logger.warning("ИИ вернул неверный формат: %s", event)
 
-    logger.info(f"найдено событий: {len(events)}")
 
     return events
