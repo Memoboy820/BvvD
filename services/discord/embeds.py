@@ -107,7 +107,7 @@ def build_events_embed(language, events):
     )
 
     if not events:
-        embed.description = "Нет активных и приближающихся акций и событий" if russian else "No active or upcoming sales and events"
+        embed.description = "Нет активных или приближающихся акций и событий" if russian else "No active or upcoming sales and events"
         return embed
 
 
@@ -148,5 +148,6 @@ def build_events_embed(language, events):
 def build_events_embeds(guild_id):
     events = get_active_events()
     embeds = [build_events_embed(language, events) for language in get_languages(guild_id)]
-    embeds[-1].set_image(url="https://cdn.akamai.steamstatic.com/steam/apps/236390/header.jpg")
+    for embed in embeds:
+        embed.set_image(url="https://cdn.akamai.steamstatic.com/steam/apps/236390/header.jpg")
     return embeds
