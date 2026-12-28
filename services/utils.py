@@ -81,7 +81,6 @@ def is_valid(event, text, news_date) -> bool:
 
     return (
         quote in " ".join(text.split())
-        and "GMT" in quote
         and end_day in re.findall(r"\d+", quote)
         and start < event["ends_at"] <= news_date + 180 * 86400
     )
