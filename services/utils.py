@@ -102,4 +102,4 @@ def get_unit_name(raw: str) -> str:
 
 def replace_names(text: str) -> str:
     """ищет рав названия"""
-    return re.sub(r"[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)+", lambda m: get_unit_name(m[0]), text)
+    return re.sub(r"[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)*", lambda m: get_unit_name(m[0]), text)
