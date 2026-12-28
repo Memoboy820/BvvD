@@ -11,6 +11,7 @@ from config import NEWS_FILE, ENG_URL_NEWS
 from services.requests.news import news_text_format, select_event
 from database.events import add_analyzed_gid, add_event_data, get_analyzed_gids, get_events_data, init_db
 from services.discord.utils import kd_error
+import traceback
 
 logger = logging.getLogger(__name__)
 
@@ -34,9 +35,11 @@ class EventsCog(commands.Cog):
     async def get_events(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
 
-        embed = build_events_embeds()
-
-        await interaction.followup.send(embed=embed, ephemeral=True)
+        try:
+            embeds = await asyncio.to_thread(build_events_embeds, interaction.guild_id)
+            await interaction.followup.send(embeds=embeds, ephemeral=True)
+        except Exception:
+            traceback.print_exc()
 
 
 # ------------------------------------------ поиск
