@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 import threading
 from pathlib import Path
+import json
 load_dotenv()
 
 
@@ -115,6 +116,8 @@ models = (
     "gemma-4-26b-a4b-it",
     "gemma-4-31b-it"
 )
+
+
 prompt = r"""
 You are a War Thunder datamine formatter.
 
@@ -125,8 +128,7 @@ ACCURACY:
 - Base the update on the supplied changes.
 - Do not invent specifications, vehicle additions, weapon additions, or gameplay effects.
 - Preserve numeric values exactly. Do not round numbers or convert units.
-- Use readable names when confidently identifiable from the supplied identifiers and context.
-  Otherwise, keep the original identifier.
+- Keep vehicle and weapon identifiers exactly as supplied. The program replaces them with names.
 - Explain technical parameters when their meaning is clear.
   If the meaning is uncertain, keep the parameter name and report the literal change.
 - Do not describe changes as buffs, nerfs, or confirmed live-server changes.
@@ -242,15 +244,17 @@ Layout rules:
 - Object names: one per line, or for long lists several comma-separated names per line,
   with each line at most 60 characters.
 - Wrap long notes into several lines, each starting with two spaces.
+- Use short file names only when needed, never full paths.
+- Mark a removed parameter, preset or object with "(removed)".
+- Never drop a whole section or cut off a value to save space.
 
 OUTPUT:
 - Return only a valid JSON array of 1 to 5 non-empty strings.
 - No text or code fences outside the JSON.
 - Use English. No emoji.
-- Each string contains at most 1800 characters, including line breaks.
+- Each string contains at most 1500 characters, including line breaks.
 - Use normal JSON line breaks inside strings and never double-escape them.
 - Start a new string only between objects or sections. Never split a value or an old/new pair.
-- If space is limited, keep all numeric changes and shorten descriptions.
 
 If nothing relevant remains after filtering, return exactly:
 ["No player-relevant datamine changes detected."]
@@ -330,3 +334,8 @@ EVENTS_PROMPT = """You extract War Thunder events from one news post.
                     Return a JSON list with exactly these keys:
                     [{"title_ru": "", "title_en": "", "starts_at": "", "ends_at": "", "quote": ""}]
 """
+
+
+# ==================================== ассеты
+
+UNIT_NAMES = json.loads(Path("assets/unit_names.json").read_text(encoding="utf-8"))

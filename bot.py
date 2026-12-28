@@ -42,6 +42,8 @@ class MyTree(app_commands.CommandTree):
             )
             return False
 
+        if interaction.command and interaction.command.name == "events": # общий доступ
+            return True
 
         if not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message(

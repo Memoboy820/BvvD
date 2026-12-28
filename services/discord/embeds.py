@@ -60,7 +60,7 @@ def build_news_embed(event, language):
     embed = discord.Embed(
         title=event["event_name"],
         url=f"https://steamcommunity.com/games/{app_id}/announcements/detail/{news_id}",
-        color=0xFFFFFF
+        color=COLOR
     )
     embed.set_image(url=f"https://clan.akamai.steamstatic.com/images/{clan_id}/{image_id}")
     embed.set_footer(text='📍News provided by BvvD bot')
@@ -78,7 +78,7 @@ def build_youtube_embed(video):
     embed = discord.Embed(
         title=video["title"],
         url=f'https://www.youtube.com/watch?v={video["video_id"]}',
-        color=0xFFFFFF
+        color=COLOR
     )
 
     if video["live"] != 'none':

@@ -1,6 +1,6 @@
 import re
 from datetime import datetime, timezone
-
+from config import UNIT_NAMES
 
 
 
@@ -84,3 +84,22 @@ def is_valid(event, text, news_date) -> bool:
         and end_day in re.findall(r"\d+", quote)
         and start < event["ends_at"] <= news_date + 180 * 86400
     )
+
+
+# ================== csv
+
+def get_unit_name(raw: str) -> str:
+    """заменяет рав названия на нормальные английские"""
+    key = raw.lower()
+    name = UNIT_NAMES.get(key) or UNIT_NAMES.get(key.removesuffix("_ai"))
+
+    if not name:
+        return raw
+    if key.endswith("_ai"):
+        return f"{name} (AI)"
+    return name
+
+
+def replace_names(text: str) -> str:
+    """ищет рав названия"""
+    return re.sub(r"[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)+", lambda m: get_unit_name(m[0]), text)

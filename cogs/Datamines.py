@@ -1,6 +1,7 @@
 
 from discord import app_commands
 from discord.ext import commands, tasks
+from services.utils import replace_names
 from services.requests.datamines.ai import analyze
 from services.requests.datamines.github import get_latest_commit
 from database.datamines import insert_sql_dtmns, get_channel_ids_dtmns, get_sha_sql_dtmns, get_sql_data_dtmns, update_sha_sql_dtmns, delete_sql_dtmns, init_db
@@ -91,8 +92,11 @@ class DataminesCog(commands.Cog):
                 return
 
             ai_text_list = await analyze(last_datamine_sha, sha)
+            
             if ai_text_list is None:
                 return
+
+            ai_text_list = [replace_names(text) for text in ai_text_list]
 
             await broadcast_datamines(self.bot, rows, message, ai_text_list)
             await asyncio.to_thread(update_sha_sql_dtmns, sha=sha)
