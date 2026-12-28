@@ -19,8 +19,6 @@ def init_db():
 
     with connect() as conn, conn, closing(conn.cursor()) as cursor:
         cursor.execute("PRAGMA journal_mode = WAL;")
-        cursor.execute("DROP TABLE IF EXISTS analyzed_news")
-        cursor.execute("DROP TABLE IF EXISTS events_data")
         cursor.execute("CREATE TABLE IF NOT EXISTS analyzed_news (gid TEXT PRIMARY KEY)")
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS events_data (

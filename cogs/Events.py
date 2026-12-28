@@ -53,14 +53,14 @@ class EventsCog(commands.Cog):
                 return
 
             data = await asyncio.to_thread(json.loads, NEWS_FILE.read_text(encoding="utf-8"))
-            event = select_event(data, get_analyzed_gids())
+            event = select_event(data, await asyncio.to_thread(get_analyzed_gids))
             if not event:
                 return
 
             gid = str(event["gid"])
             url = f"https://store.steampowered.com/news/app/236390/view/{gid}"
             news_date = event["announcement_body"]["posttime"]
-            known = [row for row in get_events_data() if row[4] > time.time()]
+            known = [row for row in await asyncio.to_thread(get_events_data) if row[4] > time.time()]
 
             found = await analyze_for_events(news_text_format(event), news_date, known)
             logger.info(f"gid={gid}, найдено событий: {len(found)}")
