@@ -86,6 +86,8 @@ async def get_description(kind: str, item_id: str, lang: str) -> str | None:
     d_data = get_data()
     text = d_data.get(store_key(kind, item_id, lang))
 
+    # =-== крайняя мера
+
     # запрос в стим
     if not text and kind == "news":
         results = await get_data_news()        # [rus_response, eng_response]

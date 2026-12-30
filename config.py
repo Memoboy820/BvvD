@@ -207,9 +207,20 @@ WEAPONS AND AMMUNITION:
 - Do not mix specifications from different weapons or variants.
 
 MESSAGE FORMAT - STRICT:
-Each string is the inside of a Discord diff code block.
-The program adds the code block itself.
-So never write ``` , ** , single backticks or # headings.
+The answer is a JSON array of Discord MESSAGES. It is NOT a list of lines.
+One string is one whole message: it holds many lines, joined with \n.
+Put the entire update into ONE string.
+Add a second string only when the update does not fit into 1500 characters.
+
+WRONG (one string per line):
+["  Summary.", "  === SECTION ===", "  object_name", "- setting: old", "+ setting: new"]
+
+RIGHT (one string with all the lines):
+["  Summary.\n\n  === SECTION ===\n\n  object_name\n- setting: old\n+ setting: new"]
+
+The program wraps each string in a Discord diff code block itself.
+So never write ``` , ** , single backticks or # headings,
+and never write the word "diff" as a line or as a string.
 
 Every non-empty line starts with exactly one of these:
 - "+ " for a new value or an added object, parameter or preset.
@@ -218,7 +229,7 @@ Every non-empty line starts with exactly one of these:
 Never use "- " or "+ " as a decorative bullet for notes.
 
 Layout:
-  One short summary sentence (first string only).
+  One short summary sentence (first string only, starts with two spaces).
 
   === NAVAL VEHICLES ===
 
@@ -234,6 +245,11 @@ Layout:
 (The layout shows the shape only. Never copy its objects or values.)
 
 Layout rules:
+- Show changes as "- " and "+ " lines under the object name, not as sentences.
+  Do not write "X was updated to Y"; write the old line and the new line.
+  If the old value is not supplied, write only the "+ " line.
+- The summary is the only sentence that describes the update.
+  No subheadings or introductory lines besides the section titles.
 - Section titles, only when the section has changes: AIRCRAFT, WEAPONS AND MODIFICATIONS,
   GROUND VEHICLES, HELICOPTERS, NAVAL VEHICLES, ECONOMY AND BATTLE RATING, GAME RULES AND BALANCE.
 - One blank line between sections and between objects.
@@ -249,12 +265,14 @@ Layout rules:
 - Never drop a whole section or cut off a value to save space.
 
 OUTPUT:
-- Return only a valid JSON array of 1 to 5 non-empty strings.
+- Return only a valid JSON array of 1 to 5 non-empty strings. Normally it has exactly 1.
 - No text or code fences outside the JSON.
 - Use English. No emoji.
 - Each string contains at most 1500 characters, including line breaks.
 - Use normal JSON line breaks inside strings and never double-escape them.
-- Start a new string only between objects or sections. Never split a value or an old/new pair.
+- When a second string is needed, fill the first one with as many whole objects as fit.
+  Split only between objects or sections. Never split a value or an old/new pair.
+- If space is limited, keep all numeric changes and shorten descriptions.
 
 If nothing relevant remains after filtering, return exactly:
 ["No player-relevant datamine changes detected."]
